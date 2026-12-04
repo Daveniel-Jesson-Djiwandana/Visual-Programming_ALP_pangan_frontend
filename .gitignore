@@ -13,3 +13,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Catatan lokal
+CLAUDE.md
+.claude/
