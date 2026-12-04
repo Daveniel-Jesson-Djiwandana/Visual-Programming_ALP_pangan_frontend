@@ -1,6 +1,7 @@
 package com.davenieljessondjiwandana.vp_alp_android.ui.screen
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -8,13 +9,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
@@ -25,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,6 +38,8 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -44,42 +50,50 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.ItemKeranjangDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.KabkotaDto
+import com.davenieljessondjiwandana.vp_alp_android.data.dto.KeranjangDto
+import com.davenieljessondjiwandana.vp_alp_android.data.dto.RiwayatDetailDto
 import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.KabkotaDropdown
-import java.text.NumberFormat
-import java.util.Locale
+import com.davenieljessondjiwandana.vp_alp_android.util.formatRupiah
+import com.davenieljessondjiwandana.vp_alp_android.util.teksSelisih
+import com.davenieljessondjiwandana.vp_alp_android.viewmodel.KeranjangViewModel
 
 private val Hijau = Color(0xFF2E7D32)
 private val Ink = Color(0xFF1B1F1B)
 private val Abu = Color(0xFF5F6B5F)
 private val Merah = Color(0xFFC62828)
 
-private val dummyKabkotaKeranjang = listOf(
-    KabkotaDto("surabayakota", "Kota Surabaya"),
-    KabkotaDto("malangkota", "Kota Malang"),
-    KabkotaDto("kedirikota", "Kota Kediri"),
-    KabkotaDto("sidoarjokab", "Kabupaten Sidoarjo"),
-    KabkotaDto("jemberkab", "Kabupaten Jember"),
-)
-
-private val initialDummyKeranjang = listOf(
-    ItemKeranjangDto("k1", "3", "Beras Medium", "kg", 5.0, 12645),
-    ItemKeranjangDto("k2", "11", "Telur Ayam Ras", "kg", 2.0, 24666),
-    ItemKeranjangDto("k3", "1", "Bawang Merah", "kg", 1.0, 30333),
-    ItemKeranjangDto("k4", "10", "Minyak Goreng Curah", "kg", 2.0, 21166),
-)
-
 @Composable
-fun KeranjangScreen() {
-    var kabkota by remember { mutableStateOf(dummyKabkotaKeranjang.first()) }
-    var daftarItem by remember { mutableStateOf(initialDummyKeranjang) }
-    var showSelesaiDialog by remember { mutableStateOf(false) }
-    var transaksiBerhasil by remember { mutableStateOf(false) }
+fun KeranjangScreen(
+    onPerluLogin: () -> Unit,
+    viewModel: KeranjangViewModel = viewModel(),
+) {
+    val state by viewModel.uiState.collectAsState()
+    var tampilDialogSelesai by remember { mutableStateOf(false) }
+    var tampilKonfirmasiKosongkan by remember { mutableStateOf(false) }
 
-    val totalEstimasi = daftarItem.sumOf { it.subtotalEstimasi }
+    // Muat ulang setiap kali tab Keranjang dibuka, karena bahan bisa ditambah dari tab Harga.
+    LaunchedEffect(Unit) {
+        viewModel.muat()
+    }
+
+    LaunchedEffect(state.perluLogin) {
+        if (state.perluLogin) {
+            onPerluLogin()
+        }
+    }
+
+    // Dialog ditutup setelah server berhasil menyimpan riwayat.
+    LaunchedEffect(state.riwayatBaru) {
+        if (state.riwayatBaru != null) {
+            tampilDialogSelesai = false
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -91,160 +105,226 @@ fun KeranjangScreen() {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column {
-                Text(
-                    text = "Keranjang Belanja",
-                    color = Ink,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = "Rencana belanja bahan pokok",
-                    color = Abu,
-                    fontSize = 13.sp,
-                )
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Keranjang Belanja", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("Rencana belanja bahan pokok", color = Abu, fontSize = 13.sp)
             }
-            if (daftarItem.isEmpty()) {
-                TextButton(onClick = {
-                    daftarItem = initialDummyKeranjang
-                    transaksiBerhasil = false
-                }) {
-                    Text("Muat Contoh", color = Hijau, fontWeight = FontWeight.SemiBold)
+            if (state.keranjang != null) {
+                TextButton(
+                    onClick = { tampilKonfirmasiKosongkan = true },
+                    enabled = !state.isMenyimpan,
+                ) {
+                    Text("Kosongkan", color = Merah)
                 }
             }
         }
 
         Spacer(Modifier.height(12.dp))
 
-        KabkotaDropdown(
-            daftar = dummyKabkotaKeranjang,
-            terpilih = kabkota,
-            onPilih = { kabkota = it },
-            modifier = Modifier.fillMaxWidth(),
-        )
+        val keranjang = state.keranjang
+        val riwayatBaru = state.riwayatBaru
+        val pesanError = state.errorMessage
 
-        Spacer(Modifier.height(12.dp))
+        // Error saat dialog terbuka ditampilkan di dalam dialog, bukan di sini.
+        if (pesanError != null && !tampilDialogSelesai) {
+            Text(pesanError, color = Merah, fontSize = 13.sp)
+            Spacer(Modifier.height(8.dp))
+        }
 
-        if (daftarItem.isEmpty()) {
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (transaksiBerhasil) {
-                    Icon(
-                        imageVector = Icons.Default.CheckCircle,
-                        contentDescription = null,
-                        tint = Hijau,
-                        modifier = Modifier.size(48.dp),
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "Belanja selesai & tercatat di Riwayat!",
-                        color = Ink,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = "Tekan 'Muat Contoh' di kanan atas untuk simulasi ulang",
-                        color = Abu,
-                        fontSize = 13.sp,
-                    )
-                } else {
-                    Text(
-                        text = "Keranjang belanja masih kosong",
-                        color = Ink,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                    Text(
-                        text = "Tambahkan bahan dari menu Daftar Harga",
-                        color = Abu,
-                        fontSize = 13.sp,
-                    )
-                }
+        if (state.isLoading) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = Hijau)
+            }
+        } else if (riwayatBaru != null) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                SelesaiBerhasil(riwayat = riwayatBaru, onTutup = { viewModel.tutupPesanSukses() })
+            }
+        } else if (keranjang == null || keranjang.items.isEmpty()) {
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                KeranjangKosong()
             }
         } else {
-            LazyColumn(
+            IsiKeranjang(
+                keranjang = keranjang,
+                daftarKabkota = state.daftarKabkota,
+                sedangMenyimpan = state.isMenyimpan,
+                onPilihKabkota = { viewModel.ubahKabkota(it) },
+                onUbahJumlah = { item, jumlahBaru -> viewModel.ubahJumlah(item, jumlahBaru) },
+                onHapus = { viewModel.hapusItem(it) },
+                onSelesai = {
+                    viewModel.hapusError()
+                    tampilDialogSelesai = true
+                },
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(daftarItem, key = { it.id }) { item ->
-                    ItemKeranjangCard(
-                        item = item,
-                        onKurang = {
-                            if (item.jumlah > 1.0) {
-                                daftarItem = daftarItem.map {
-                                    if (it.id == item.id) it.copy(jumlah = it.jumlah - 1.0) else it
-                                }
-                            } else {
-                                daftarItem = daftarItem.filterNot { it.id == item.id }
-                            }
-                        },
-                        onTambah = {
-                            daftarItem = daftarItem.map {
-                                if (it.id == item.id) it.copy(jumlah = it.jumlah + 1.0) else it
-                            }
-                        },
-                        onHapus = {
-                            daftarItem = daftarItem.filterNot { it.id == item.id }
-                        },
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(12.dp))
-            HorizontalDivider()
-            Spacer(Modifier.height(12.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column {
-                    Text("Total Estimasi (${daftarItem.size} bahan)", color = Abu, fontSize = 12.sp)
-                    Text(
-                        text = formatRupiah(totalEstimasi),
-                        color = Ink,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                Button(
-                    onClick = { showSelesaiDialog = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = Hijau),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                ) {
-                    Text("Selesai Belanja", color = Color.White, fontWeight = FontWeight.SemiBold)
-                }
-            }
+            )
         }
     }
 
-    if (showSelesaiDialog) {
+    val keranjang = state.keranjang
+    if (tampilDialogSelesai && keranjang != null) {
         SelesaiBelanjaDialog(
-            daftarItem = daftarItem,
-            onDismiss = { showSelesaiDialog = false },
-            onKonfirmasi = {
-                showSelesaiDialog = false
-                daftarItem = emptyList()
-                transaksiBerhasil = true
+            items = keranjang.items,
+            sedangMenyimpan = state.isMenyimpan,
+            pesanError = state.errorMessage,
+            onBatal = {
+                tampilDialogSelesai = false
+                viewModel.hapusError()
+            },
+            onSimpan = { hargaPerBahan -> viewModel.selesai(hargaPerBahan) },
+        )
+    }
+
+    if (tampilKonfirmasiKosongkan) {
+        AlertDialog(
+            onDismissRequest = { tampilKonfirmasiKosongkan = false },
+            containerColor = Color.White,
+            title = { Text("Kosongkan keranjang?", color = Ink, fontWeight = FontWeight.Bold) },
+            text = { Text("Semua bahan di keranjang akan dihapus.", color = Abu) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        tampilKonfirmasiKosongkan = false
+                        viewModel.kosongkan()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Merah),
+                ) {
+                    Text("Kosongkan", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { tampilKonfirmasiKosongkan = false }) {
+                    Text("Batal", color = Abu)
+                }
             },
         )
     }
 }
 
 @Composable
+private fun KeranjangKosong() {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("Keranjang belanja masih kosong", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+        Text(
+            "Tambahkan bahan lewat tombol keranjang di tab Harga",
+            color = Abu,
+            fontSize = 13.sp,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun SelesaiBerhasil(riwayat: RiwayatDetailDto, onTutup: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(
+            imageVector = Icons.Default.CheckCircle,
+            contentDescription = null,
+            tint = Hijau,
+            modifier = Modifier.size(48.dp),
+        )
+        Spacer(Modifier.height(8.dp))
+        Text("Belanja selesai dan tercatat di Riwayat", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(8.dp))
+        Text("Estimasi: ${formatRupiah(riwayat.totalEstimasi)}", color = Abu, fontSize = 14.sp)
+        Text("Sebenarnya: ${formatRupiah(riwayat.totalSebenarnya)}", color = Abu, fontSize = 14.sp)
+        Text(
+            teksSelisih(riwayat.selisih),
+            color = if (riwayat.selisih > 0) Merah else Hijau,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+        )
+        Spacer(Modifier.height(12.dp))
+        Button(onClick = onTutup, colors = ButtonDefaults.buttonColors(containerColor = Hijau)) {
+            Text("Oke", color = Color.White)
+        }
+    }
+}
+
+@Composable
+private fun IsiKeranjang(
+    keranjang: KeranjangDto,
+    daftarKabkota: List<KabkotaDto>,
+    sedangMenyimpan: Boolean,
+    onPilihKabkota: (KabkotaDto) -> Unit,
+    onUbahJumlah: (ItemKeranjangDto, Double) -> Unit,
+    onHapus: (ItemKeranjangDto) -> Unit,
+    onSelesai: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        // Kalau daftar daerah gagal dimuat, tetap tampilkan daerah keranjang (tanpa bisa diganti).
+        val kabkotaKeranjang = daftarKabkota.firstOrNull { it.kode == keranjang.kabkota }
+            ?: KabkotaDto(keranjang.kabkota, keranjang.namaKabkota)
+        KabkotaDropdown(
+            daftar = daftarKabkota,
+            terpilih = kabkotaKeranjang,
+            onPilih = onPilihKabkota,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            "Ganti daerah akan menghitung ulang harga estimasi semua bahan",
+            color = Abu,
+            fontSize = 11.sp,
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(keranjang.items, key = { it.id }) { item ->
+                ItemKeranjangCard(
+                    item = item,
+                    enabled = !sedangMenyimpan,
+                    onKurang = { onUbahJumlah(item, item.jumlah - 1.0) },
+                    onTambah = { onUbahJumlah(item, item.jumlah + 1.0) },
+                    onHapus = { onHapus(item) },
+                )
+            }
+        }
+
+        Spacer(Modifier.height(12.dp))
+        HorizontalDivider()
+        Spacer(Modifier.height(12.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column {
+                Text("Total Estimasi (${keranjang.items.size} bahan)", color = Abu, fontSize = 12.sp)
+                Text(
+                    text = formatRupiah(keranjang.totalEstimasi),
+                    color = Ink,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Button(
+                onClick = onSelesai,
+                enabled = !sedangMenyimpan,
+                colors = ButtonDefaults.buttonColors(containerColor = Hijau),
+                shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+            ) {
+                Text("Selesai Belanja", color = Color.White, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+@Composable
 private fun ItemKeranjangCard(
     item: ItemKeranjangDto,
+    enabled: Boolean,
     onKurang: () -> Unit,
     onTambah: () -> Unit,
     onHapus: () -> Unit,
 ) {
+    val hargaTersedia = item.hargaEstimasi > 0
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -258,19 +338,15 @@ private fun ItemKeranjangCard(
                 verticalAlignment = Alignment.Top,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = item.namaBahan,
-                        color = Ink,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = "Estimasi: ${formatRupiah(item.hargaEstimasi)} / ${item.satuan}",
-                        color = Abu,
-                        fontSize = 12.sp,
-                    )
+                    Text(item.namaBahan, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    val keteranganHarga = if (hargaTersedia) {
+                        "Estimasi: ${formatRupiah(item.hargaEstimasi)} / ${item.satuan}"
+                    } else {
+                        "Harga belum tersedia"
+                    }
+                    Text(keteranganHarga, color = Abu, fontSize = 12.sp)
                 }
-                IconButton(onClick = onHapus, modifier = Modifier.size(28.dp)) {
+                IconButton(onClick = onHapus, enabled = enabled, modifier = Modifier.size(28.dp)) {
                     Icon(
                         imageVector = Icons.Default.Delete,
                         contentDescription = "Hapus item",
@@ -290,6 +366,7 @@ private fun ItemKeranjangCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     OutlinedButton(
                         onClick = onKurang,
+                        enabled = enabled,
                         modifier = Modifier.size(32.dp),
                         contentPadding = PaddingValues(0.dp),
                         shape = RoundedCornerShape(8.dp),
@@ -310,6 +387,7 @@ private fun ItemKeranjangCard(
                     )
                     OutlinedButton(
                         onClick = onTambah,
+                        enabled = enabled,
                         modifier = Modifier.size(32.dp),
                         contentPadding = PaddingValues(0.dp),
                         shape = RoundedCornerShape(8.dp),
@@ -324,7 +402,7 @@ private fun ItemKeranjangCard(
                 }
 
                 Text(
-                    text = formatRupiah(item.subtotalEstimasi),
+                    text = if (hargaTersedia) formatRupiah(item.subtotal) else "-",
                     color = Hijau,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
@@ -334,50 +412,67 @@ private fun ItemKeranjangCard(
     }
 }
 
+// Konfirmasi harga sebenarnya per satuan. Ini kesempatan terakhir mengoreksi,
+// karena riwayat tidak bisa diubah setelah disimpan.
 @Composable
 private fun SelesaiBelanjaDialog(
-    daftarItem: List<ItemKeranjangDto>,
-    onDismiss: () -> Unit,
-    onKonfirmasi: () -> Unit,
+    items: List<ItemKeranjangDto>,
+    sedangMenyimpan: Boolean,
+    pesanError: String?,
+    onBatal: () -> Unit,
+    onSimpan: (Map<String, Int>) -> Unit,
 ) {
-    val hargaAktualMap = remember {
+    // Kunci = bahanId. Diisi awal dengan harga estimasi, kosong kalau harga belum tersedia.
+    val teksHarga = remember {
         mutableStateMapOf<String, String>().apply {
-            daftarItem.forEach { put(it.id, it.hargaEstimasi.toString()) }
+            items.forEach { item ->
+                put(item.bahanId, if (item.hargaEstimasi > 0) item.hargaEstimasi.toString() else "")
+            }
         }
     }
 
-    val totalSebenarnya = daftarItem.sumOf { item ->
-        val hargaSatuanAktual = hargaAktualMap[item.id]?.toIntOrNull() ?: item.hargaEstimasi
-        (item.jumlah * hargaSatuanAktual).toInt()
+    val hargaPerBahan = items.associate { item ->
+        item.bahanId to (teksHarga[item.bahanId]?.toIntOrNull() ?: 0)
     }
+    val semuaTerisi = hargaPerBahan.values.all { it > 0 }
+    val totalSebenarnya = items.sumOf { item ->
+        item.jumlah * (hargaPerBahan[item.bahanId] ?: 0)
+    }.toInt()
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            if (!sedangMenyimpan) {
+                onBatal()
+            }
+        },
         containerColor = Color.White,
         title = {
-            Text(
-                text = "Konfirmasi Harga Sebenarnya",
-                color = Ink,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-            )
+            Text("Harga Sebenarnya", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
                 Text(
-                    text = "Sesuaikan harga satuan aktual saat belanja di pasar:",
+                    "Isi harga per satuan yang benar-benar dibayar. Riwayat tidak bisa diubah setelah disimpan.",
                     color = Abu,
                     fontSize = 13.sp,
                 )
-                daftarItem.forEach { item ->
+                items.forEach { item ->
+                    val nilai = teksHarga[item.bahanId].orEmpty()
                     OutlinedTextField(
-                        value = hargaAktualMap[item.id] ?: "",
+                        value = nilai,
                         onValueChange = { input ->
-                            hargaAktualMap[item.id] = input.filter { it.isDigit() }
+                            teksHarga[item.bahanId] = input.filter { it.isDigit() }.take(9)
                         },
-                        label = { Text("${item.namaBahan} (${formatJumlah(item.jumlah)} ${item.satuan})") },
+                        label = { Text("${item.namaBahan} per ${item.satuan} (${formatJumlah(item.jumlah)} ${item.satuan})") },
                         prefix = { Text("Rp ") },
                         singleLine = true,
+                        isError = (nilai.toIntOrNull() ?: 0) <= 0,
+                        enabled = !sedangMenyimpan,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
@@ -393,34 +488,35 @@ private fun SelesaiBelanjaDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text("Total Sebenarnya:", color = Ink, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        text = formatRupiah(totalSebenarnya),
-                        color = Hijau,
-                        fontWeight = FontWeight.Bold,
-                    )
+                    Text(formatRupiah(totalSebenarnya), color = Hijau, fontWeight = FontWeight.Bold)
+                }
+                if (!semuaTerisi) {
+                    Text("Semua harga wajib diisi dan lebih dari 0", color = Merah, fontSize = 12.sp)
+                }
+                if (pesanError != null) {
+                    Text(pesanError, color = Merah, fontSize = 12.sp)
                 }
             }
         },
         confirmButton = {
             Button(
-                onClick = onKonfirmasi,
+                onClick = { onSimpan(hargaPerBahan) },
+                enabled = semuaTerisi && !sedangMenyimpan,
                 colors = ButtonDefaults.buttonColors(containerColor = Hijau),
             ) {
-                Text("Simpan ke Riwayat", color = Color.White)
+                if (sedangMenyimpan) {
+                    CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                } else {
+                    Text("Simpan ke Riwayat", color = Color.White)
+                }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onBatal, enabled = !sedangMenyimpan) {
                 Text("Batal", color = Abu)
             }
         },
     )
-}
-
-private fun formatRupiah(nominal: Int): String {
-    val formatter = NumberFormat.getCurrencyInstance(Locale("id", "ID"))
-    formatter.maximumFractionDigits = 0
-    return formatter.format(nominal)
 }
 
 private fun formatJumlah(jumlah: Double): String {

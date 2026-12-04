@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -17,6 +19,17 @@ sealed class Route(
     data object Harga : Route("harga", "Harga", Icons.Filled.Sell)
     data object Keranjang : Route("keranjang", "Keranjang", Icons.Filled.ShoppingCart)
     data object Riwayat : Route("riwayat", "Riwayat", Icons.Filled.History)
+
+    // Tidak masuk bottom nav. Tab Riwayat tetap terlihat aktif saat di layar ini.
+    data object RiwayatDetail : Route("riwayat_detail/{id}", "Detail riwayat", Icons.Filled.History) {
+        fun buatPath(id: String): String {
+            return "riwayat_detail/$id"
+        }
+    }
+
+    // Tidak masuk bottom nav, dan bottom nav disembunyikan di dua layar ini.
+    data object Login : Route("login", "Masuk", Icons.Filled.Lock)
+    data object Register : Route("register", "Daftar", Icons.Filled.PersonAdd)
 
     // Tidak masuk bottom nav. nama, satuan, daerah dikirim lewat query supaya tidak perlu request tambahan.
     data object DetailBahan : Route(

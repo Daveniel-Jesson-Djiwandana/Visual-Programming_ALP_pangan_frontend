@@ -1,5 +1,6 @@
 package com.davenieljessondjiwandana.vp_alp_android.ui.screen
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +20,12 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -32,6 +38,7 @@ import com.davenieljessondjiwandana.vp_alp_android.data.dto.HargaItemDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.KabkotaDto
 import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.HargaItemRow
 import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.KabkotaDropdown
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.TambahKeranjangDialog
 import com.davenieljessondjiwandana.vp_alp_android.util.formatTanggal
 import com.davenieljessondjiwandana.vp_alp_android.viewmodel.DaftarHargaViewModel
 
@@ -43,9 +50,27 @@ private val Merah = Color(0xFFC62828)
 @Composable
 fun DaftarHargaScreen(
     onBukaDetail: (HargaItemDto, KabkotaDto) -> Unit,
+    onPerluLogin: () -> Unit,
     viewModel: DaftarHargaViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    // Bahan yang sedang dibuka di dialog Tambah ke keranjang (null = dialog tertutup)
+    var itemDipilih by remember { mutableStateOf<HargaItemDto?>(null) }
+
+    LaunchedEffect(state.pesanKeranjang) {
+        val pesan = state.pesanKeranjang
+        if (pesan != null) {
+            Toast.makeText(context, pesan, Toast.LENGTH_SHORT).show()
+            viewModel.pesanKeranjangSudahTampil()
+        }
+    }
+
+    LaunchedEffect(state.perluLogin) {
+        if (state.perluLogin) {
+            onPerluLogin()
+        }
+    }
 
     val tampil = state.daftarHarga.filter { it.nama.contains(state.query, ignoreCase = true) }
 
@@ -118,6 +143,7 @@ fun DaftarHargaScreen(
                                     onBukaDetail(item, terpilih)
                                 }
                             },
+                            onTambahKeranjang = { itemDipilih = item },
                         )
                         HorizontalDivider()
                     }
@@ -135,5 +161,19 @@ fun DaftarHargaScreen(
             }
             Text(keterangan, color = Abu, fontSize = 11.sp)
         }
+    }
+
+    val dialogItem = itemDipilih
+    val daerah = state.kabkotaTerpilih
+    if (dialogItem != null && daerah != null) {
+        TambahKeranjangDialog(
+            item = dialogItem,
+            namaDaerah = daerah.nama,
+            onTambah = { jumlah ->
+                viewModel.tambahKeKeranjang(dialogItem, jumlah)
+                itemDipilih = null
+            },
+            onBatal = { itemDipilih = null },
+        )
     }
 }
