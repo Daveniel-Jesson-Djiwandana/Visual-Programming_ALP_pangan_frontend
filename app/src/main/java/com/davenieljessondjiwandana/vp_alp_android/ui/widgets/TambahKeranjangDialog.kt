@@ -3,6 +3,8 @@ package com.davenieljessondjiwandana.vp_alp_android.ui.widgets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -25,9 +27,9 @@ import androidx.compose.ui.unit.sp
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.HargaItemDto
 import com.davenieljessondjiwandana.vp_alp_android.util.formatRupiah
 
-private val Hijau = Color(0xFF2E7D32)
-private val Ink = Color(0xFF1B1F1B)
-private val Abu = Color(0xFF5F6B5F)
+private val Hijau = Color(0xFF1E3A2B)
+private val Ink = Color(0xFF1B2A20)
+private val Abu = Color(0xFF66736A)
 private val Merah = Color(0xFFC62828)
 
 // Dialog untuk memilih jumlah sebelum bahan dimasukkan ke keranjang.
@@ -46,6 +48,7 @@ fun TambahKeranjangDialog(
     AlertDialog(
         onDismissRequest = onBatal,
         containerColor = Color.White,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Text("Tambah ke keranjang", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         },
@@ -69,6 +72,7 @@ fun TambahKeranjangDialog(
                     isError = !valid,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Hijau,
                         focusedLabelColor = Hijau,
@@ -89,6 +93,7 @@ fun TambahKeranjangDialog(
                 },
                 enabled = valid,
                 colors = ButtonDefaults.buttonColors(containerColor = Hijau),
+                shape = CircleShape,
             ) {
                 Text("Tambah", color = Color.White)
             }

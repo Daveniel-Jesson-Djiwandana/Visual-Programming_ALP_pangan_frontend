@@ -1,0 +1,88 @@
+package com.davenieljessondjiwandana.vp_alp_android.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.davenieljessondjiwandana.vp_alp_android.data.dto.RiwayatRingkasanDto
+import com.davenieljessondjiwandana.vp_alp_android.data.dto.UserDto
+import com.davenieljessondjiwandana.vp_alp_android.data.local.TokenStore
+import com.davenieljessondjiwandana.vp_alp_android.repository.AuthRepository
+import com.davenieljessondjiwandana.vp_alp_android.repository.RiwayatRepository
+import com.davenieljessondjiwandana.vp_alp_android.util.ApiResult
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+// Statistik dihitung di aplikasi dari daftar riwayat, tanpa endpoint tambahan.
+data class StatistikBelanja(
+    val jumlahBelanja: Int,
+    val totalDibelanjakan: Int,
+    val rataRataBelanja: Int,
+    // Jumlah semua selisih (positif = lebih mahal dari estimasi)
+    val totalSelisih: Int,
+    val jumlahLebihHemat: Int,
+)
+
+data class ProfilUiState(
+    val isLoading: Boolean = false,
+    val errorMessage: String? = null,
+    val user: UserDto? = null,
+    val statistik: StatistikBelanja? = null,
+    val perluLogin: Boolean = false,
+)
+
+class ProfilViewModel(
+    private val authRepository: AuthRepository = AuthRepository(),
+    private val riwayatRepository: RiwayatRepository = RiwayatRepository(),
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(ProfilUiState())
+    val uiState: StateFlow<ProfilUiState> = _uiState.asStateFlow()
+
+    fun muat() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = it.user == null, errorMessage = null) }
+
+            when (val hasilUser = authRepository.getMe()) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(user = hasilUser.data) }
+                }
+                is ApiResult.Error -> {
+                    if (hasilUser.code == 401) {
+                        TokenStore.hapus()
+                        _uiState.update { it.copy(isLoading = false, perluLogin = true) }
+                    } else {
+                        _uiState.update { it.copy(isLoading = false, errorMessage = hasilUser.message) }
+                    }
+                    return@launch
+                }
+            }
+
+            when (val hasilRiwayat = riwayatRepository.getDaftar()) {
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(isLoading = false, statistik = hitungStatistik(hasilRiwayat.data)) }
+                }
+                is ApiResult.Error -> {
+                    _uiState.update { it.copy(isLoading = false, errorMessage = hasilRiwayat.message) }
+                }
+            }
+        }
+    }
+
+    fun keluar() {
+        authRepository.logout()
+    }
+
+    private fun hitungStatistik(daftar: List<RiwayatRingkasanDto>): StatistikBelanja {
+        val total = daftar.sumOf { it.totalSebenarnya }
+        val rataRata = if (daftar.isEmpty()) 0 else total / daftar.size
+        return StatistikBelanja(
+            jumlahBelanja = daftar.size,
+            totalDibelanjakan = total,
+            rataRataBelanja = rataRata,
+            totalSelisih = daftar.sumOf { it.selisih },
+            jumlahLebihHemat = daftar.count { it.selisih < 0 },
+        )
+    }
+}

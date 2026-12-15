@@ -1,5 +1,7 @@
 package com.davenieljessondjiwandana.vp_alp_android.ui.screen
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,9 +14,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -23,6 +27,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -32,7 +37,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -63,9 +67,14 @@ import com.davenieljessondjiwandana.vp_alp_android.util.formatRupiah
 import com.davenieljessondjiwandana.vp_alp_android.util.teksSelisih
 import com.davenieljessondjiwandana.vp_alp_android.viewmodel.KeranjangViewModel
 
-private val Hijau = Color(0xFF2E7D32)
-private val Ink = Color(0xFF1B1F1B)
-private val Abu = Color(0xFF5F6B5F)
+private val HijauTua = Color(0xFF1E3A2B)
+private val Hijau = Color(0xFF2E6B3F)
+private val Sage = Color(0xFFD5E4C8)
+private val SageMuda = Color(0xFFEDF3E6)
+private val Ink = Color(0xFF1B2A20)
+private val Abu = Color(0xFF66736A)
+private val Garis = Color(0xFFE2E8DC)
+private val MerahMuda = Color(0xFFFDECEA)
 private val Merah = Color(0xFFC62828)
 
 @Composable
@@ -98,7 +107,9 @@ fun KeranjangScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .statusBarsPadding()
+            .padding(horizontal = 20.dp)
+            .padding(top = 16.dp, bottom = 12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -106,8 +117,8 @@ fun KeranjangScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Keranjang Belanja", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text("Rencana belanja bahan pokok", color = Abu, fontSize = 13.sp)
+                Text("Keranjang Belanja", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text("Rencana belanja bahan pokok", color = Abu, fontSize = 14.sp)
             }
             if (state.keranjang != null) {
                 TextButton(
@@ -119,7 +130,7 @@ fun KeranjangScreen(
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
 
         val keranjang = state.keranjang
         val riwayatBaru = state.riwayatBaru
@@ -133,7 +144,7 @@ fun KeranjangScreen(
 
         if (state.isLoading) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Hijau)
+                CircularProgressIndicator(color = HijauTua)
             }
         } else if (riwayatBaru != null) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -178,6 +189,7 @@ fun KeranjangScreen(
         AlertDialog(
             onDismissRequest = { tampilKonfirmasiKosongkan = false },
             containerColor = Color.White,
+            shape = RoundedCornerShape(24.dp),
             title = { Text("Kosongkan keranjang?", color = Ink, fontWeight = FontWeight.Bold) },
             text = { Text("Semua bahan di keranjang akan dihapus.", color = Abu) },
             confirmButton = {
@@ -186,6 +198,7 @@ fun KeranjangScreen(
                         tampilKonfirmasiKosongkan = false
                         viewModel.kosongkan()
                     },
+                    shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(containerColor = Merah),
                 ) {
                     Text("Kosongkan", color = Color.White)
@@ -203,11 +216,24 @@ fun KeranjangScreen(
 @Composable
 private fun KeranjangKosong() {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("Keranjang belanja masih kosong", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+        Box(
+            modifier = Modifier.size(96.dp).background(Sage, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.ShoppingBag,
+                contentDescription = null,
+                tint = HijauTua,
+                modifier = Modifier.size(44.dp),
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        Text("Keranjang belanja masih kosong", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(4.dp))
         Text(
             "Tambahkan bahan lewat tombol keranjang di tab Harga",
             color = Abu,
-            fontSize = 13.sp,
+            fontSize = 14.sp,
             textAlign = TextAlign.Center,
         )
     }
@@ -234,7 +260,11 @@ private fun SelesaiBerhasil(riwayat: RiwayatDetailDto, onTutup: () -> Unit) {
             fontWeight = FontWeight.Bold,
         )
         Spacer(Modifier.height(12.dp))
-        Button(onClick = onTutup, colors = ButtonDefaults.buttonColors(containerColor = Hijau)) {
+        Button(
+            onClick = onTutup,
+            shape = CircleShape,
+            colors = ButtonDefaults.buttonColors(containerColor = HijauTua),
+        ) {
             Text("Oke", color = Color.White)
         }
     }
@@ -271,7 +301,7 @@ private fun IsiKeranjang(
 
         LazyColumn(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(keranjang.items, key = { it.id }) { item ->
                 ItemKeranjangCard(
@@ -285,31 +315,37 @@ private fun IsiKeranjang(
         }
 
         Spacer(Modifier.height(12.dp))
-        HorizontalDivider()
-        Spacer(Modifier.height(12.dp))
 
-        Row(
+        // Ringkasan total di bawah daftar
+        Card(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            colors = CardDefaults.cardColors(containerColor = SageMuda),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            shape = RoundedCornerShape(24.dp),
         ) {
-            Column {
-                Text("Total Estimasi (${keranjang.items.size} bahan)", color = Abu, fontSize = 12.sp)
-                Text(
-                    text = formatRupiah(keranjang.totalEstimasi),
-                    color = Ink,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-            Button(
-                onClick = onSelesai,
-                enabled = !sedangMenyimpan,
-                colors = ButtonDefaults.buttonColors(containerColor = Hijau),
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Selesai Belanja", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Total Estimasi (${keranjang.items.size} bahan)", color = Abu, fontSize = 12.sp)
+                    Text(
+                        text = formatRupiah(keranjang.totalEstimasi),
+                        color = Ink,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                Button(
+                    onClick = onSelesai,
+                    enabled = !sedangMenyimpan,
+                    colors = ButtonDefaults.buttonColors(containerColor = HijauTua),
+                    shape = CircleShape,
+                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 14.dp),
+                ) {
+                    Text("Selesai Belanja", color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }
@@ -328,10 +364,11 @@ private fun ItemKeranjangCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        shape = RoundedCornerShape(12.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, Garis),
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -346,7 +383,11 @@ private fun ItemKeranjangCard(
                     }
                     Text(keteranganHarga, color = Abu, fontSize = 12.sp)
                 }
-                IconButton(onClick = onHapus, enabled = enabled, modifier = Modifier.size(28.dp)) {
+                IconButton(
+                    onClick = onHapus,
+                    enabled = enabled,
+                    modifier = Modifier.size(32.dp).background(MerahMuda, CircleShape),
+                ) {
                     Icon(
                         imageVector = Icons.Default.Delete,
                         contentDescription = "Hapus item",
@@ -364,12 +405,10 @@ private fun ItemKeranjangCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(
+                    IconButton(
                         onClick = onKurang,
                         enabled = enabled,
-                        modifier = Modifier.size(32.dp),
-                        contentPadding = PaddingValues(0.dp),
-                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.size(32.dp).background(SageMuda, CircleShape),
                     ) {
                         Icon(
                             imageVector = Icons.Default.Remove,
@@ -385,17 +424,15 @@ private fun ItemKeranjangCard(
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier.padding(horizontal = 12.dp),
                     )
-                    OutlinedButton(
+                    IconButton(
                         onClick = onTambah,
                         enabled = enabled,
-                        modifier = Modifier.size(32.dp),
-                        contentPadding = PaddingValues(0.dp),
-                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.size(32.dp).background(SageMuda, CircleShape),
                     ) {
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = "Tambah",
-                            tint = Hijau,
+                            tint = HijauTua,
                             modifier = Modifier.size(16.dp),
                         )
                     }
@@ -403,7 +440,7 @@ private fun ItemKeranjangCard(
 
                 Text(
                     text = if (hargaTersedia) formatRupiah(item.subtotal) else "-",
-                    color = Hijau,
+                    color = Ink,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                 )
@@ -446,6 +483,7 @@ private fun SelesaiBelanjaDialog(
             }
         },
         containerColor = Color.White,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Text("Harga Sebenarnya", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         },
@@ -475,20 +513,21 @@ private fun SelesaiBelanjaDialog(
                         enabled = !sedangMenyimpan,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Hijau,
-                            focusedLabelColor = Hijau,
-                            cursorColor = Hijau,
+                            focusedBorderColor = HijauTua,
+                            focusedLabelColor = HijauTua,
+                            cursorColor = HijauTua,
                         ),
                     )
                 }
-                HorizontalDivider()
+                HorizontalDivider(color = Garis)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text("Total Sebenarnya:", color = Ink, fontWeight = FontWeight.SemiBold)
-                    Text(formatRupiah(totalSebenarnya), color = Hijau, fontWeight = FontWeight.Bold)
+                    Text(formatRupiah(totalSebenarnya), color = HijauTua, fontWeight = FontWeight.Bold)
                 }
                 if (!semuaTerisi) {
                     Text("Semua harga wajib diisi dan lebih dari 0", color = Merah, fontSize = 12.sp)
@@ -502,7 +541,8 @@ private fun SelesaiBelanjaDialog(
             Button(
                 onClick = { onSimpan(hargaPerBahan) },
                 enabled = semuaTerisi && !sedangMenyimpan,
-                colors = ButtonDefaults.buttonColors(containerColor = Hijau),
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(containerColor = HijauTua),
             ) {
                 if (sedangMenyimpan) {
                     CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))

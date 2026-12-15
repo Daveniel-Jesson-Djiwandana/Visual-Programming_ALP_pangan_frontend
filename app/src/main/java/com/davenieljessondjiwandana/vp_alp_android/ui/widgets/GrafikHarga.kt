@@ -21,8 +21,8 @@ import com.davenieljessondjiwandana.vp_alp_android.data.dto.HargaPointDto
 import com.davenieljessondjiwandana.vp_alp_android.util.formatRupiah
 import com.davenieljessondjiwandana.vp_alp_android.util.formatTanggalPendek
 
-private val Hijau = Color(0xFF2E7D32)
-private val Abu = Color(0xFF5F6B5F)
+private val Hijau = Color(0xFF1E3A2B)
+private val Abu = Color(0xFF66736A)
 private val Garis = Color(0xFFE3E7E1)
 
 // Grafik garis sederhana. Sumbu X = urutan hari, sumbu Y = harga (min di bawah, max di atas).

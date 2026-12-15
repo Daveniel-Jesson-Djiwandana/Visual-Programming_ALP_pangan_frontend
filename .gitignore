@@ -15,5 +15,5 @@
 local.properties
 
 # Catatan lokal
-CLAUDE.md
+CLAUDE*.md
 .claude/

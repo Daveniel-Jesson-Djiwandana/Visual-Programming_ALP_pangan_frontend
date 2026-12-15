@@ -1,17 +1,35 @@
 package com.davenieljessondjiwandana.vp_alp_android.navigation
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
@@ -26,12 +44,14 @@ import com.davenieljessondjiwandana.vp_alp_android.ui.screen.RegisterScreen
 import com.davenieljessondjiwandana.vp_alp_android.ui.screen.DaftarHargaScreen
 import com.davenieljessondjiwandana.vp_alp_android.ui.screen.DetailBahanScreen
 import com.davenieljessondjiwandana.vp_alp_android.ui.screen.KeranjangScreen
+import com.davenieljessondjiwandana.vp_alp_android.ui.screen.ProfilScreen
 import com.davenieljessondjiwandana.vp_alp_android.ui.screen.RiwayatDetailScreen
 import com.davenieljessondjiwandana.vp_alp_android.ui.screen.RiwayatScreen
 
-private val Hijau = Color(0xFF2E7D32)
-private val Krem = Color(0xFFFAFBF7)
-private val Abu = Color(0xFF5F6B5F)
+private val HijauTua = Color(0xFF1E3A2B)
+private val Hijau = Color(0xFF2E6B3F)
+private val Krem = Color(0xFFF5F7F1)
+private val Abu = Color(0xFF8A968D)
 
 @Composable
 fun AppNavHost() {
@@ -62,6 +82,8 @@ fun AppNavHost() {
 
     Scaffold(
         containerColor = Krem,
+        // Tiap layar mengatur jarak status bar sendiri, supaya header bisa penuh sampai atas.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (!diLayarAuth) {
                 BottomNavBar(navController = navController, currentPath = currentPath)
@@ -87,10 +109,26 @@ fun AppNavHost() {
             }
             composable(Route.Beranda.path) {
                 BerandaScreen(
-                    onKeluar = {
-                        TokenStore.hapus()
-                        keLogin()
+                    onLihatHarga = {
+                        navController.navigate(Route.Harga.path) {
+                            popUpTo(Route.Beranda.path) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
                     },
+                    onBukaProfil = {
+                        navController.navigate(Route.Profil.path) {
+                            popUpTo(Route.Beranda.path) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                )
+            }
+            composable(Route.Profil.path) {
+                ProfilScreen(
+                    onKeluar = { keLogin() },
+                    onPerluLogin = { keLogin() },
                 )
             }
             composable(Route.Harga.path) {
@@ -151,38 +189,87 @@ fun AppNavHost() {
 
 @Composable
 private fun BottomNavBar(navController: NavHostController, currentPath: String?) {
-    NavigationBar(containerColor = Color.White) {
-        bottomRoutes.forEach { route ->
-            // Saat di detail bahan atau detail riwayat, tab induknya tetap terlihat aktif.
-            val diDetail = currentPath == Route.DetailBahan.path
-            val diDetailRiwayat = currentPath == Route.RiwayatDetail.path
-            NavigationBarItem(
-                selected = currentPath == route.path ||
+    // Saat di detail bahan atau detail riwayat, tab induknya tetap terlihat aktif.
+    val diDetail = currentPath == Route.DetailBahan.path
+    val diDetailRiwayat = currentPath == Route.RiwayatDetail.path
+
+    fun buka(route: Route) {
+        if (route == Route.Harga && diDetail) {
+            navController.popBackStack(Route.Harga.path, inclusive = false)
+        } else if (route == Route.Riwayat && diDetailRiwayat) {
+            navController.popBackStack(Route.Riwayat.path, inclusive = false)
+        } else {
+            navController.navigate(route.path) {
+                popUpTo(Route.Beranda.path) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
+
+    Surface(
+        color = Color.White,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shadowElevation = 16.dp,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            bottomRoutes.forEach { route ->
+                val aktif = currentPath == route.path ||
                     (route == Route.Harga && diDetail) ||
-                    (route == Route.Riwayat && diDetailRiwayat),
-                onClick = {
-                    if (route == Route.Harga && diDetail) {
-                        navController.popBackStack(Route.Harga.path, inclusive = false)
-                    } else if (route == Route.Riwayat && diDetailRiwayat) {
-                        navController.popBackStack(Route.Riwayat.path, inclusive = false)
-                    } else {
-                        navController.navigate(route.path) {
-                            popUpTo(Route.Beranda.path) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
+                    (route == Route.Riwayat && diDetailRiwayat)
+                if (route == Route.Keranjang) {
+                    // Keranjang ditonjolkan sebagai tombol bulat di tengah
+                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        Box(
+                            modifier = Modifier
+                                // Tab lain berisi ikon + label, jadi titik tengahnya di bawah ikon.
+                                // Naikkan 8dp supaya tombol sejajar dengan ikon, bukan dengan tengah ikon+label.
+                                .offset(y = (-8).dp)
+                                .size(56.dp)
+                                .shadow(6.dp, CircleShape)
+                                .clip(CircleShape)
+                                .background(if (aktif) Hijau else HijauTua)
+                                .clickable { buka(route) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Outlined.ShoppingBag,
+                                contentDescription = route.label,
+                                tint = Color.White,
+                                modifier = Modifier.size(26.dp),
+                            )
                         }
                     }
-                },
-                icon = { Icon(route.icon, contentDescription = route.label) },
-                label = { Text(route.label) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Color.White,
-                    selectedTextColor = Hijau,
-                    indicatorColor = Hijau,
-                    unselectedIconColor = Abu,
-                    unselectedTextColor = Abu,
-                ),
-            )
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable { buka(route) }
+                            .padding(vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Icon(
+                            route.icon,
+                            contentDescription = route.label,
+                            tint = if (aktif) HijauTua else Abu,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Text(
+                            route.label,
+                            color = if (aktif) HijauTua else Abu,
+                            fontSize = 12.sp,
+                            fontWeight = if (aktif) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                    }
+                }
+            }
         }
     }
 }
