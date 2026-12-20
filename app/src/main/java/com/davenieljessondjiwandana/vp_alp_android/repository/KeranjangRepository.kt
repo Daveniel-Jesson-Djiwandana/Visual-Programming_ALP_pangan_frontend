@@ -29,6 +29,15 @@ class KeranjangRepository(
         return safeCall { api.tambahItem(TambahItemRequest(bahanId, jumlah, kabkota)) }
     }
 
+    // Server membalas 404 kalau user belum pernah selesai belanja.
+    suspend fun ulangiTerakhir(): ApiResult<KeranjangDto> {
+        val hasil = safeCall { api.ulangiKeranjang() }
+        if (hasil is ApiResult.Error && hasil.code == 404) {
+            return ApiResult.Error("Belum ada riwayat belanja")
+        }
+        return hasil
+    }
+
     suspend fun ubahJumlah(itemId: String, jumlah: Double): ApiResult<KeranjangDto> {
         return safeCall { api.ubahJumlah(itemId, UbahJumlahRequest(jumlah)) }
     }
@@ -45,9 +54,9 @@ class KeranjangRepository(
         return safeCall { api.hapusKeranjang() }
     }
 
-    // hargaPerBahan: bahanId -> harga satuan yang benar-benar dibayar
-    suspend fun selesai(hargaPerBahan: Map<String, Int>): ApiResult<RiwayatDetailDto> {
+    // hargaPerBahan: bahanId -> harga satuan yang benar-benar dibayar. tidakDibeli: bahanId yang batal dibeli.
+    suspend fun selesai(hargaPerBahan: Map<String, Int>, tidakDibeli: List<String>): ApiResult<RiwayatDetailDto> {
         val items = hargaPerBahan.map { (bahanId, harga) -> SelesaiItemRequest(bahanId, harga) }
-        return safeCall { api.selesaiBelanja(SelesaiRequest(items)) }
+        return safeCall { api.selesaiBelanja(SelesaiRequest(items, tidakDibeli)) }
     }
 }

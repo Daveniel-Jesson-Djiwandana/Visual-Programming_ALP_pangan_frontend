@@ -23,6 +23,8 @@ data class DaftarHargaUiState(
     val daftarHarga: List<HargaItemDto> = emptyList(),
     val tanggal: String? = null,
     val sumber: String? = null,
+    // true kalau daftar harga berasal dari data tersimpan (tidak ada koneksi)
+    val isOffline: Boolean = false,
     val query: String = "",
     // Pesan singkat setelah menambah ke keranjang (berhasil atau gagal), tampil sebagai Toast
     val pesanKeranjang: String? = null,
@@ -86,7 +88,7 @@ class DaftarHargaViewModel(
         }
     }
 
-    // Ambil daftar daerah dulu, lalu harga untuk daerah pertama.
+    // Ambil daftar daerah dulu, lalu harga untuk daerah default user (atau daerah pertama).
     private fun muatAwal() {
         hargaJob?.cancel()
         hargaJob = viewModelScope.launch {
@@ -94,14 +96,15 @@ class DaftarHargaViewModel(
 
             when (val hasil = repository.getKabkota()) {
                 is ApiResult.Success -> {
-                    val pertama = hasil.data.firstOrNull()
+                    val awal = hasil.data.firstOrNull { it.kode == TokenStore.kabkota }
+                        ?: hasil.data.firstOrNull()
                     _uiState.update {
-                        it.copy(daftarKabkota = hasil.data, kabkotaTerpilih = pertama)
+                        it.copy(daftarKabkota = hasil.data, kabkotaTerpilih = awal)
                     }
-                    if (pertama == null) {
+                    if (awal == null) {
                         _uiState.update { it.copy(isLoading = false) }
                     } else {
-                        ambilHarga(pertama.kode)
+                        ambilHarga(awal.kode)
                     }
                 }
                 is ApiResult.Error -> {
@@ -130,6 +133,7 @@ class DaftarHargaViewModel(
                         daftarHarga = hasil.data.data,
                         tanggal = hasil.data.tanggal,
                         sumber = hasil.data.sumber,
+                        isOffline = repository.hargaOffline,
                     )
                 }
             }

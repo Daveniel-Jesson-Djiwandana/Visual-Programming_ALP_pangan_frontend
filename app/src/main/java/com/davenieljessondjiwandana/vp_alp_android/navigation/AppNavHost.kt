@@ -43,6 +43,7 @@ import com.davenieljessondjiwandana.vp_alp_android.ui.screen.LoginScreen
 import com.davenieljessondjiwandana.vp_alp_android.ui.screen.RegisterScreen
 import com.davenieljessondjiwandana.vp_alp_android.ui.screen.DaftarHargaScreen
 import com.davenieljessondjiwandana.vp_alp_android.ui.screen.DetailBahanScreen
+import com.davenieljessondjiwandana.vp_alp_android.ui.screen.GrafikScreen
 import com.davenieljessondjiwandana.vp_alp_android.ui.screen.KeranjangScreen
 import com.davenieljessondjiwandana.vp_alp_android.ui.screen.ProfilScreen
 import com.davenieljessondjiwandana.vp_alp_android.ui.screen.RiwayatDetailScreen
@@ -78,6 +79,8 @@ fun AppNavHost() {
         navController.navigate(Route.Login.path) {
             popUpTo(navController.graph.id) { inclusive = true }
         }
+        // Isi tab yang tersimpan ikut dibuang, supaya user berikutnya tidak melihat data user ini.
+        bottomRoutes.forEach { navController.clearBackStack(it.path) }
     }
 
     Scaffold(
@@ -123,10 +126,22 @@ fun AppNavHost() {
                             restoreState = true
                         }
                     },
+                    onBukaDetail = { item, kabkota ->
+                        navController.navigate(
+                            Route.DetailBahan.buatPath(
+                                kabkota = kabkota.kode,
+                                bahanId = item.bahanId,
+                                nama = item.nama,
+                                satuan = item.satuan,
+                                daerah = kabkota.nama,
+                            ),
+                        )
+                    },
                 )
             }
             composable(Route.Profil.path) {
                 ProfilScreen(
+                    onLihatGrafik = { navController.navigate(Route.Grafik.path) },
                     onKeluar = { keLogin() },
                     onPerluLogin = { keLogin() },
                 )
@@ -170,6 +185,7 @@ fun AppNavHost() {
             }
             composable(Route.Riwayat.path) {
                 RiwayatScreen(
+                    onLihatGrafik = { navController.navigate(Route.Grafik.path) },
                     onBukaDetail = { id -> navController.navigate(Route.RiwayatDetail.buatPath(id)) },
                     onPerluLogin = { keLogin() },
                 )
@@ -183,21 +199,34 @@ fun AppNavHost() {
                     onPerluLogin = { keLogin() },
                 )
             }
+            composable(Route.Grafik.path) {
+                GrafikScreen(
+                    onKembali = { navController.popBackStack() },
+                    onPerluLogin = { keLogin() },
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun BottomNavBar(navController: NavHostController, currentPath: String?) {
-    // Saat di detail bahan atau detail riwayat, tab induknya tetap terlihat aktif.
-    val diDetail = currentPath == Route.DetailBahan.path
-    val diDetailRiwayat = currentPath == Route.RiwayatDetail.path
+    // Di layar yang bukan tab (detail, grafik), layar sebelumnya selalu salah satu tab.
+    val layarSebelumnya = if (bottomRoutes.any { it.path == currentPath }) {
+        null
+    } else {
+        navController.previousBackStackEntry?.destination?.route
+    }
+    // Tab yang terlihat aktif. Detail bahan bisa dibuka dari Beranda atau Harga, Grafik dari Riwayat atau Profil.
+    val tabAktif = when (currentPath) {
+        Route.DetailBahan.path, Route.Grafik.path -> layarSebelumnya
+        Route.RiwayatDetail.path -> Route.Riwayat.path
+        else -> currentPath
+    }
 
     fun buka(route: Route) {
-        if (route == Route.Harga && diDetail) {
-            navController.popBackStack(Route.Harga.path, inclusive = false)
-        } else if (route == Route.Riwayat && diDetailRiwayat) {
-            navController.popBackStack(Route.Riwayat.path, inclusive = false)
+        if (route.path == layarSebelumnya) {
+            navController.popBackStack(route.path, inclusive = false)
         } else {
             navController.navigate(route.path) {
                 popUpTo(Route.Beranda.path) { saveState = true }
@@ -220,9 +249,7 @@ private fun BottomNavBar(navController: NavHostController, currentPath: String?)
             verticalAlignment = Alignment.CenterVertically,
         ) {
             bottomRoutes.forEach { route ->
-                val aktif = currentPath == route.path ||
-                    (route == Route.Harga && diDetail) ||
-                    (route == Route.Riwayat && diDetailRiwayat)
+                val aktif = route.path == tabAktif
                 if (route == Route.Keranjang) {
                     // Keranjang ditonjolkan sebagai tombol bulat di tengah
                     Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {

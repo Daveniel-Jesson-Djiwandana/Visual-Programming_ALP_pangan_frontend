@@ -28,6 +28,7 @@ class AuthRepository(
         val hasilMe = safeCall { api.getMe() }
         if (hasilMe is ApiResult.Success) {
             TokenStore.simpanUserId(hasilMe.data.id)
+            TokenStore.simpanKabkota(hasilMe.data.kabkotaDefault)
         } else {
             // Jangan simpan setengah: token tanpa userId membuat riwayat tidak bisa dibuka.
             TokenStore.hapus()

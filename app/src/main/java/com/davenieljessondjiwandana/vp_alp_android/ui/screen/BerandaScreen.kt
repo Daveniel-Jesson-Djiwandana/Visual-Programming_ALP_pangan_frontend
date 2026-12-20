@@ -28,9 +28,12 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.ShoppingBasket
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,10 +45,16 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.davenieljessondjiwandana.vp_alp_android.repository.SorotanDummy
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.davenieljessondjiwandana.vp_alp_android.data.dto.KabkotaDto
+import com.davenieljessondjiwandana.vp_alp_android.data.dto.SorotanItemDto
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.ChipPil
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.KabkotaDropdown
 import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.SorotanSection
+import com.davenieljessondjiwandana.vp_alp_android.viewmodel.BerandaViewModel
 
 private val HijauTua = Color(0xFF1E3A2B)
 private val Hijau = Color(0xFF2E6B3F)
@@ -54,6 +63,7 @@ private val SageMuda = Color(0xFFEDF3E6)
 private val Ink = Color(0xFF1B2A20)
 private val Abu = Color(0xFF66736A)
 private val Garis = Color(0xFFE2E8DC)
+private val Merah = Color(0xFFC62828)
 
 private const val FilterSemua = "Semua"
 private const val FilterNaik = "Harga naik"
@@ -63,9 +73,15 @@ private const val FilterTurun = "Harga turun"
 fun BerandaScreen(
     onLihatHarga: () -> Unit,
     onBukaProfil: () -> Unit,
+    onBukaDetail: (SorotanItemDto, KabkotaDto) -> Unit,
+    viewModel: BerandaViewModel = viewModel(),
 ) {
-    val sorotan = SorotanDummy.data
+    val state by viewModel.uiState.collectAsState()
     var filter by rememberSaveable { mutableStateOf(FilterSemua) }
+
+    LaunchedEffect(Unit) {
+        viewModel.muat()
+    }
 
     Column(
         modifier = Modifier
@@ -111,6 +127,15 @@ fun BerandaScreen(
             Text("Ringkasan perubahan harga bahan pokok", color = Abu, fontSize = 14.sp)
         }
 
+        val kabkota = state.kabkotaTerpilih
+        if (kabkota != null) {
+            KabkotaDropdown(
+                daftar = state.daftarKabkota,
+                terpilih = kabkota,
+                onPilih = { viewModel.pilihKabkota(it) },
+            )
+        }
+
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -122,30 +147,35 @@ fun BerandaScreen(
 
         BannerHero(onLihatHarga = onLihatHarga)
 
-        SorotanSection(
-            sorotan = sorotan,
-            tampilkanNaik = filter != FilterTurun,
-            tampilkanTurun = filter != FilterNaik,
-        )
-    }
-}
-
-@Composable
-private fun ChipPil(label: String, terpilih: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(if (terpilih) HijauTua else Color.White)
-            .border(1.dp, if (terpilih) HijauTua else Garis, CircleShape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Text(
-            label,
-            color = if (terpilih) Color.White else Ink,
-            fontSize = 14.sp,
-            fontWeight = if (terpilih) FontWeight.SemiBold else FontWeight.Normal,
-        )
+        val pesanError = state.errorMessage
+        val sorotan = state.sorotan
+        if (pesanError != null) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(pesanError, color = Merah, fontSize = 14.sp, textAlign = TextAlign.Center)
+                Button(
+                    onClick = { viewModel.muat() },
+                    colors = ButtonDefaults.buttonColors(containerColor = HijauTua),
+                    shape = CircleShape,
+                ) {
+                    Text("Coba lagi", color = Color.White)
+                }
+            }
+        } else if (sorotan != null && kabkota != null) {
+            SorotanSection(
+                sorotan = sorotan,
+                onBukaDetail = { item -> onBukaDetail(item, kabkota) },
+                tampilkanNaik = filter != FilterTurun,
+                tampilkanTurun = filter != FilterNaik,
+            )
+        } else {
+            Box(modifier = Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = HijauTua)
+            }
+        }
     }
 }
 

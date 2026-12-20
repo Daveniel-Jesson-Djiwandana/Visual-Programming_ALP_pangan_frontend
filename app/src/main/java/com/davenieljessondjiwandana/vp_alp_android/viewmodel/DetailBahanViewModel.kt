@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.HargaPointDto
+import com.davenieljessondjiwandana.vp_alp_android.data.dto.PrediksiDto
+import com.davenieljessondjiwandana.vp_alp_android.repository.AnalisisRepository
 import com.davenieljessondjiwandana.vp_alp_android.repository.HargaRepository
 import com.davenieljessondjiwandana.vp_alp_android.util.ApiResult
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,6 +31,9 @@ data class DetailBahanUiState(
     val data: List<HargaPointDto> = emptyList(),
     val ringkasan: RingkasanHarga? = null,
     val sumber: String? = null,
+    val isLoadingPrediksi: Boolean = false,
+    // null kalau gagal dimuat. Riwayat harga tetap tampil.
+    val prediksi: PrediksiDto? = null,
 )
 
 // kabkota dan bahanId diambil dari argumen route lewat SavedStateHandle.
@@ -37,6 +42,7 @@ class DetailBahanViewModel(
 ) : ViewModel() {
 
     private val repository = HargaRepository()
+    private val analisisRepository = AnalisisRepository()
     private val kabkota: String = checkNotNull(savedStateHandle["kabkota"])
     private val bahanId: String = checkNotNull(savedStateHandle["bahanId"])
 
@@ -66,12 +72,24 @@ class DetailBahanViewModel(
                             sumber = hasil.data.sumber,
                         )
                     }
+                    if (data.isNotEmpty()) {
+                        muatPrediksi()
+                    }
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isLoading = false, errorMessage = hasil.message) }
                 }
             }
         }
+    }
+
+    private suspend fun muatPrediksi() {
+        _uiState.update { it.copy(isLoadingPrediksi = true) }
+        val prediksi = when (val hasil = analisisRepository.getPrediksi(kabkota, bahanId)) {
+            is ApiResult.Success -> hasil.data
+            is ApiResult.Error -> null
+        }
+        _uiState.update { it.copy(isLoadingPrediksi = false, prediksi = prediksi) }
     }
 
     private fun hitungRingkasan(data: List<HargaPointDto>): RingkasanHarga? {

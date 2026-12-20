@@ -48,7 +48,8 @@ data class UbahKabkotaRequest(
     val kabkota: String,
 )
 
-// Body POST /api/keranjang/selesai. Setiap bahan di keranjang wajib ada tepat sekali.
+// Body POST /api/keranjang/selesai. Setiap bahan di keranjang wajib ada tepat sekali,
+// di items (dibeli) atau di tidakDibeli.
 @Serializable
 data class SelesaiItemRequest(
     val bahanId: String,
@@ -58,4 +59,5 @@ data class SelesaiItemRequest(
 @Serializable
 data class SelesaiRequest(
     val items: List<SelesaiItemRequest>,
+    val tidakDibeli: List<String> = emptyList(),
 )

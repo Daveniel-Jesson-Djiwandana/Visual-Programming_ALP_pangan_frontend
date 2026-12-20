@@ -33,6 +33,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -52,6 +54,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -66,6 +70,8 @@ import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.KabkotaDropdown
 import com.davenieljessondjiwandana.vp_alp_android.util.formatRupiah
 import com.davenieljessondjiwandana.vp_alp_android.util.teksSelisih
 import com.davenieljessondjiwandana.vp_alp_android.viewmodel.KeranjangViewModel
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 private val HijauTua = Color(0xFF1E3A2B)
 private val Hijau = Color(0xFF2E6B3F)
@@ -150,9 +156,23 @@ fun KeranjangScreen(
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 SelesaiBerhasil(riwayat = riwayatBaru, onTutup = { viewModel.tutupPesanSukses() })
             }
+        } else if (keranjang == null && pesanError != null) {
+            // Gagal memuat belum tentu kosong, jadi jangan tampilkan "keranjang kosong".
+            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Button(
+                    onClick = { viewModel.muat() },
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(containerColor = HijauTua),
+                ) {
+                    Text("Coba lagi", color = Color.White)
+                }
+            }
         } else if (keranjang == null || keranjang.items.isEmpty()) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                KeranjangKosong()
+                KeranjangKosong(
+                    sedangMenyimpan = state.isMenyimpan,
+                    onPakaiTerakhir = { viewModel.pakaiKeranjangTerakhir() },
+                )
             }
         } else {
             IsiKeranjang(
@@ -181,7 +201,7 @@ fun KeranjangScreen(
                 tampilDialogSelesai = false
                 viewModel.hapusError()
             },
-            onSimpan = { hargaPerBahan -> viewModel.selesai(hargaPerBahan) },
+            onSimpan = { hargaPerBahan, tidakDibeli -> viewModel.selesai(hargaPerBahan, tidakDibeli) },
         )
     }
 
@@ -214,7 +234,7 @@ fun KeranjangScreen(
 }
 
 @Composable
-private fun KeranjangKosong() {
+private fun KeranjangKosong(sedangMenyimpan: Boolean, onPakaiTerakhir: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = Modifier.size(96.dp).background(Sage, CircleShape),
@@ -236,6 +256,15 @@ private fun KeranjangKosong() {
             fontSize = 14.sp,
             textAlign = TextAlign.Center,
         )
+        Spacer(Modifier.height(16.dp))
+        Button(
+            onClick = onPakaiTerakhir,
+            enabled = !sedangMenyimpan,
+            shape = CircleShape,
+            colors = ButtonDefaults.buttonColors(containerColor = HijauTua),
+        ) {
+            Text("Pakai keranjang terakhir", color = Color.White)
+        }
     }
 }
 
@@ -457,7 +486,7 @@ private fun SelesaiBelanjaDialog(
     sedangMenyimpan: Boolean,
     pesanError: String?,
     onBatal: () -> Unit,
-    onSimpan: (Map<String, Int>) -> Unit,
+    onSimpan: (Map<String, Int>, List<String>) -> Unit,
 ) {
     // Kunci = bahanId. Diisi awal dengan harga estimasi, kosong kalau harga belum tersedia.
     val teksHarga = remember {
@@ -468,13 +497,18 @@ private fun SelesaiBelanjaDialog(
         }
     }
 
-    val hargaPerBahan = items.associate { item ->
+    // bahanId yang centangnya dilepas (batal dibeli)
+    var tidakDibeli by remember { mutableStateOf(emptySet<String>()) }
+
+    val itemDibeli = items.filter { it.bahanId !in tidakDibeli }
+    val hargaPerBahan = itemDibeli.associate { item ->
         item.bahanId to (teksHarga[item.bahanId]?.toIntOrNull() ?: 0)
     }
     val semuaTerisi = hargaPerBahan.values.all { it > 0 }
-    val totalSebenarnya = items.sumOf { item ->
+    // Dibulatkan seperti Math.round di server
+    val totalSebenarnya = itemDibeli.sumOf { item ->
         item.jumlah * (hargaPerBahan[item.bahanId] ?: 0)
-    }.toInt()
+    }.roundToInt()
 
     AlertDialog(
         onDismissRequest = {
@@ -495,31 +529,47 @@ private fun SelesaiBelanjaDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    "Isi harga per satuan yang benar-benar dibayar. Riwayat tidak bisa diubah setelah disimpan.",
+                    "Isi harga per satuan yang benar-benar dibayar. Hapus centang bahan yang tidak jadi dibeli. Riwayat tidak bisa diubah setelah disimpan.",
                     color = Abu,
                     fontSize = 13.sp,
                 )
                 items.forEach { item ->
                     val nilai = teksHarga[item.bahanId].orEmpty()
-                    OutlinedTextField(
-                        value = nilai,
-                        onValueChange = { input ->
-                            teksHarga[item.bahanId] = input.filter { it.isDigit() }.take(9)
-                        },
-                        label = { Text("${item.namaBahan} per ${item.satuan} (${formatJumlah(item.jumlah)} ${item.satuan})") },
-                        prefix = { Text("Rp ") },
-                        singleLine = true,
-                        isError = (nilai.toIntOrNull() ?: 0) <= 0,
-                        enabled = !sedangMenyimpan,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = HijauTua,
-                            focusedLabelColor = HijauTua,
-                            cursorColor = HijauTua,
-                        ),
-                    )
+                    val dibeli = item.bahanId !in tidakDibeli
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = dibeli,
+                            onCheckedChange = { dicentang ->
+                                tidakDibeli = if (dicentang) {
+                                    tidakDibeli - item.bahanId
+                                } else {
+                                    tidakDibeli + item.bahanId
+                                }
+                            },
+                            enabled = !sedangMenyimpan,
+                            colors = CheckboxDefaults.colors(checkedColor = HijauTua),
+                            modifier = Modifier.semantics { contentDescription = "${item.namaBahan} dibeli" },
+                        )
+                        OutlinedTextField(
+                            value = nilai,
+                            onValueChange = { input ->
+                                teksHarga[item.bahanId] = input.filter { it.isDigit() }.take(9)
+                            },
+                            label = { Text("${item.namaBahan} per ${item.satuan} (${formatJumlah(item.jumlah)} ${item.satuan})") },
+                            prefix = { Text("Rp ") },
+                            singleLine = true,
+                            isError = dibeli && (nilai.toIntOrNull() ?: 0) <= 0,
+                            enabled = dibeli && !sedangMenyimpan,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = HijauTua,
+                                focusedLabelColor = HijauTua,
+                                cursorColor = HijauTua,
+                            ),
+                        )
+                    }
                 }
                 HorizontalDivider(color = Garis)
                 Row(
@@ -529,7 +579,9 @@ private fun SelesaiBelanjaDialog(
                     Text("Total Sebenarnya:", color = Ink, fontWeight = FontWeight.SemiBold)
                     Text(formatRupiah(totalSebenarnya), color = HijauTua, fontWeight = FontWeight.Bold)
                 }
-                if (!semuaTerisi) {
+                if (itemDibeli.isEmpty()) {
+                    Text("Minimal satu bahan harus dibeli", color = Merah, fontSize = 12.sp)
+                } else if (!semuaTerisi) {
                     Text("Semua harga wajib diisi dan lebih dari 0", color = Merah, fontSize = 12.sp)
                 }
                 if (pesanError != null) {
@@ -539,8 +591,8 @@ private fun SelesaiBelanjaDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onSimpan(hargaPerBahan) },
-                enabled = semuaTerisi && !sedangMenyimpan,
+                onClick = { onSimpan(hargaPerBahan, tidakDibeli.toList()) },
+                enabled = itemDibeli.isNotEmpty() && semuaTerisi && !sedangMenyimpan,
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(containerColor = HijauTua),
             ) {
@@ -560,5 +612,7 @@ private fun SelesaiBelanjaDialog(
 }
 
 private fun formatJumlah(jumlah: Double): String {
-    return if (jumlah % 1.0 == 0.0) jumlah.toInt().toString() else jumlah.toString()
+    // 0.1 + 0.2 di Double menjadi 0.30000000000000004, jadi dibulatkan 3 desimal.
+    val bulat = (jumlah * 1000).roundToLong() / 1000.0
+    return if (bulat % 1.0 == 0.0) bulat.toLong().toString() else bulat.toString()
 }

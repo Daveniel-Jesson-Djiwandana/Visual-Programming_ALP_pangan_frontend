@@ -17,10 +17,11 @@ import kotlinx.coroutines.launch
 // Statistik dihitung di aplikasi dari daftar riwayat, tanpa endpoint tambahan.
 data class StatistikBelanja(
     val jumlahBelanja: Int,
-    val totalDibelanjakan: Int,
-    val rataRataBelanja: Int,
+    // Long karena jumlah banyak belanja bisa melewati batas Int
+    val totalDibelanjakan: Long,
+    val rataRataBelanja: Long,
     // Jumlah semua selisih (positif = lebih mahal dari estimasi)
-    val totalSelisih: Int,
+    val totalSelisih: Long,
     val jumlahLebihHemat: Int,
 )
 
@@ -64,7 +65,12 @@ class ProfilViewModel(
                     _uiState.update { it.copy(isLoading = false, statistik = hitungStatistik(hasilRiwayat.data)) }
                 }
                 is ApiResult.Error -> {
-                    _uiState.update { it.copy(isLoading = false, errorMessage = hasilRiwayat.message) }
+                    if (hasilRiwayat.code == 401) {
+                        TokenStore.hapus()
+                        _uiState.update { it.copy(isLoading = false, perluLogin = true) }
+                    } else {
+                        _uiState.update { it.copy(isLoading = false, errorMessage = hasilRiwayat.message) }
+                    }
                 }
             }
         }
@@ -75,13 +81,13 @@ class ProfilViewModel(
     }
 
     private fun hitungStatistik(daftar: List<RiwayatRingkasanDto>): StatistikBelanja {
-        val total = daftar.sumOf { it.totalSebenarnya }
-        val rataRata = if (daftar.isEmpty()) 0 else total / daftar.size
+        val total = daftar.sumOf { it.totalSebenarnya.toLong() }
+        val rataRata = if (daftar.isEmpty()) 0L else total / daftar.size
         return StatistikBelanja(
             jumlahBelanja = daftar.size,
             totalDibelanjakan = total,
             rataRataBelanja = rataRata,
-            totalSelisih = daftar.sumOf { it.selisih },
+            totalSelisih = daftar.sumOf { it.selisih.toLong() },
             jumlahLebihHemat = daftar.count { it.selisih < 0 },
         )
     }

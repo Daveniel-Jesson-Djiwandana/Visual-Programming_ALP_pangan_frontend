@@ -4,12 +4,12 @@ import android.content.Context
 import android.content.SharedPreferences
 
 // Menyimpan token login dan userId supaya user tidak perlu login ulang setiap buka aplikasi.
-// userId dipakai untuk header X-User-Id di /api/riwayat (sampai riwayat pindah ke Bearer).
 object TokenStore {
 
     private const val NAMA_FILE = "auth"
     private const val KEY_TOKEN = "access_token"
     private const val KEY_USER_ID = "user_id"
+    private const val KEY_KABKOTA = "kabkota"
 
     private lateinit var prefs: SharedPreferences
 
@@ -24,6 +24,10 @@ object TokenStore {
     val userId: String?
         get() = prefs.getString(KEY_USER_ID, null)
 
+    // Kode daerah default user (dari /api/auth/me), dipakai sebagai pilihan awal di Beranda dan Harga.
+    val kabkota: String?
+        get() = prefs.getString(KEY_KABKOTA, null)
+
     fun sudahLogin(): Boolean {
         return token != null && userId != null
     }
@@ -34,6 +38,10 @@ object TokenStore {
 
     fun simpanUserId(userId: String) {
         prefs.edit().putString(KEY_USER_ID, userId).apply()
+    }
+
+    fun simpanKabkota(kode: String?) {
+        prefs.edit().putString(KEY_KABKOTA, kode).apply()
     }
 
     fun hapus() {

@@ -1,15 +1,19 @@
 package com.davenieljessondjiwandana.vp_alp_android.data.remote
 
+import com.davenieljessondjiwandana.vp_alp_android.data.dto.EstimasiAktualResponseDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.HargaResponseDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.HargaSeriesDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.KabkotaDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.KeranjangDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.LoginRequest
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.LoginResponse
+import com.davenieljessondjiwandana.vp_alp_android.data.dto.PerBahanResponseDto
+import com.davenieljessondjiwandana.vp_alp_android.data.dto.PrediksiDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.RegisterRequest
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.RiwayatDetailDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.RiwayatRingkasanDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.SelesaiRequest
+import com.davenieljessondjiwandana.vp_alp_android.data.dto.SorotanResponseDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.TambahItemRequest
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.UbahJumlahRequest
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.UbahKabkotaRequest
@@ -17,7 +21,6 @@ import com.davenieljessondjiwandana.vp_alp_android.data.dto.UserDto
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
-import retrofit2.http.Header
 import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.Path
@@ -39,6 +42,18 @@ interface ApiService {
         @Query("kabkota") kabkota: String,
         @Query("bahan_id") bahanId: String,
     ): HargaSeriesDto
+
+    @GET("api/sorotan")
+    suspend fun getSorotan(
+        @Query("kabkota") kabkota: String,
+    ): SorotanResponseDto
+
+    @GET("api/prediksi")
+    suspend fun getPrediksi(
+        @Query("kabkota") kabkota: String,
+        @Query("bahan_id") bahanId: String,
+        @Query("hari") hari: Int,
+    ): PrediksiDto
 
     @POST("api/auth/register")
     suspend fun register(@Body body: RegisterRequest): UserDto
@@ -76,15 +91,20 @@ interface ApiService {
     @POST("api/keranjang/selesai")
     suspend fun selesaiBelanja(@Body body: SelesaiRequest): RiwayatDetailDto
 
-    // Riwayat masih memakai X-User-Id (id dari /api/auth/me). Pindah ke Bearer di tahap 100%.
+    // Mengisi keranjang kosong dengan bahan dari belanja terakhir
+    @POST("api/keranjang/ulangi")
+    suspend fun ulangiKeranjang(): KeranjangDto
+
+    // Riwayat dan statistik juga wajib login (Bearer).
     @GET("api/riwayat")
-    suspend fun getRiwayat(
-        @Header("X-User-Id") userId: String,
-    ): List<RiwayatRingkasanDto>
+    suspend fun getRiwayat(): List<RiwayatRingkasanDto>
 
     @GET("api/riwayat/{id}")
-    suspend fun getRiwayatDetail(
-        @Header("X-User-Id") userId: String,
-        @Path("id") id: String,
-    ): RiwayatDetailDto
+    suspend fun getRiwayatDetail(@Path("id") id: String): RiwayatDetailDto
+
+    @GET("api/statistik/estimasi-vs-aktual")
+    suspend fun getEstimasiVsAktual(): EstimasiAktualResponseDto
+
+    @GET("api/statistik/per-bahan")
+    suspend fun getPerBahan(@Query("periode") periode: String): PerBahanResponseDto
 }

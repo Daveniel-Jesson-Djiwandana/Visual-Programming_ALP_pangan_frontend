@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
@@ -30,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -61,6 +64,7 @@ private val Ink = Color(0xFF1B2A20)
 private val Abu = Color(0xFF66736A)
 private val Garis = Color(0xFFE2E8DC)
 private val Merah = Color(0xFFC62828)
+private val KuningMuda = Color(0xFFFFF4D6)
 
 private const val KategoriSemua = "Semua"
 
@@ -153,6 +157,15 @@ fun DaftarHargaScreen(
             Spacer(Modifier.height(12.dp))
         }
 
+        if (state.isOffline && state.errorMessage == null) {
+            BannerOffline(
+                tanggal = state.tanggal,
+                enabled = !state.isLoading,
+                onCobaLagi = { viewModel.cobaLagi() },
+            )
+            Spacer(Modifier.height(12.dp))
+        }
+
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             val pesanError = state.errorMessage
             if (pesanError != null) {
@@ -238,6 +251,29 @@ fun DaftarHargaScreen(
             },
             onBatal = { itemDipilih = null },
         )
+    }
+}
+
+@Composable
+private fun BannerOffline(tanggal: String?, enabled: Boolean, onCobaLagi: () -> Unit) {
+    val keterangan = if (tanggal != null) " (${formatTanggal(tanggal)})" else ""
+    Row(
+        modifier = Modifier
+            .padding(horizontal = 20.dp)
+            .fillMaxWidth()
+            .background(KuningMuda, RoundedCornerShape(14.dp))
+            .padding(start = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            "Mode offline, menampilkan data tersimpan$keterangan",
+            color = Ink,
+            fontSize = 12.sp,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onCobaLagi, enabled = enabled) {
+            Text("Coba lagi", color = HijauTua, fontSize = 12.sp)
+        }
     }
 }
 

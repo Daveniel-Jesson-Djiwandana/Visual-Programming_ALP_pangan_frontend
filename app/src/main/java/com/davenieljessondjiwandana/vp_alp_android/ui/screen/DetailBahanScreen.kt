@@ -44,9 +44,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.davenieljessondjiwandana.vp_alp_android.data.dto.PrediksiDto
 import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.GrafikHarga
 import com.davenieljessondjiwandana.vp_alp_android.util.formatRupiah
 import com.davenieljessondjiwandana.vp_alp_android.util.formatTanggal
+import com.davenieljessondjiwandana.vp_alp_android.util.formatTanggalPendek
 import com.davenieljessondjiwandana.vp_alp_android.util.gambarBahan
 import com.davenieljessondjiwandana.vp_alp_android.viewmodel.DetailBahanViewModel
 import com.davenieljessondjiwandana.vp_alp_android.viewmodel.RingkasanHarga
@@ -183,7 +185,7 @@ fun DetailBahanScreen(
                         contentPadding = PaddingValues(bottom = 16.dp),
                     ) {
                         item {
-                            KartuRingkasan(ringkasan = ringkasan, jumlahHari = state.data.size)
+                            KartuRingkasan(ringkasan = ringkasan, sejak = state.data.first().tanggal)
                         }
                         item {
                             Column(
@@ -195,13 +197,20 @@ fun DetailBahanScreen(
                                     .padding(16.dp),
                             ) {
                                 Text(
-                                    "Grafik ${state.data.size} hari terakhir",
+                                    "Grafik ${state.data.size} data terakhir",
                                     color = Ink,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.SemiBold,
                                 )
-                                GrafikHarga(data = state.data, modifier = Modifier.padding(top = 12.dp))
+                                GrafikHarga(
+                                    data = state.data,
+                                    prediksi = state.prediksi?.data.orEmpty(),
+                                    modifier = Modifier.padding(top = 12.dp),
+                                )
                             }
+                        }
+                        item {
+                            KartuPrediksi(prediksi = state.prediksi, isLoading = state.isLoadingPrediksi)
                         }
                         item {
                             Text(
@@ -245,7 +254,7 @@ fun DetailBahanScreen(
 }
 
 @Composable
-private fun KartuRingkasan(ringkasan: RingkasanHarga, jumlahHari: Int) {
+private fun KartuRingkasan(ringkasan: RingkasanHarga, sejak: String) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -265,7 +274,7 @@ private fun KartuRingkasan(ringkasan: RingkasanHarga, jumlahHari: Int) {
                     Abu
                 }
                 Text(
-                    String.format(Locale("id", "ID"), "%+.1f%% dalam %d hari", persen, jumlahHari),
+                    String.format(Locale("id", "ID"), "%+.1f%% sejak %s", persen, formatTanggalPendek(sejak)),
                     color = warna,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -284,6 +293,67 @@ private fun KartuRingkasan(ringkasan: RingkasanHarga, jumlahHari: Int) {
             NilaiRingkasan("Terendah", ringkasan.terendah, Modifier.weight(1f))
             NilaiRingkasan("Rata-rata", ringkasan.rataRata, Modifier.weight(1f))
             NilaiRingkasan("Tertinggi", ringkasan.tertinggi, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun KartuPrediksi(prediksi: PrediksiDto?, isLoading: Boolean) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color.White)
+            .border(1.dp, Garis, RoundedCornerShape(20.dp))
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text("Prediksi 7 hari", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        if (isLoading) {
+            Text("Menghitung prediksi...", color = Abu, fontSize = 13.sp)
+        } else if (prediksi == null) {
+            Text("Prediksi belum bisa dimuat", color = Abu, fontSize = 13.sp)
+        } else if (prediksi.data.isEmpty()) {
+            Text("Data harga belum cukup untuk membuat prediksi", color = Abu, fontSize = 13.sp)
+        } else {
+            prediksi.data.forEach { titik ->
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        formatTanggal(titik.tanggal),
+                        color = Abu,
+                        fontSize = 13.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            formatRupiah(titik.prediksi),
+                            color = Ink,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            "${formatRupiah(titik.bawah)} - ${formatRupiah(titik.atas)}",
+                            color = Abu,
+                            fontSize = 11.sp,
+                        )
+                    }
+                }
+            }
+            if (prediksi.metode != null) {
+                Text("Metode: ${prediksi.metode}", color = Abu, fontSize = 12.sp)
+            }
+            if (prediksi.mape != null) {
+                Text(
+                    String.format(Locale("id", "ID"), "Saat diuji, rata-rata meleset %.1f%%", prediksi.mape),
+                    color = Abu,
+                    fontSize = 12.sp,
+                )
+            }
+            Text(
+                "Ini hanya perkiraan dari harga sebelumnya, bukan jaminan harga nanti.",
+                color = Abu,
+                fontSize = 12.sp,
+            )
         }
     }
 }

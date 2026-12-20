@@ -64,6 +64,7 @@ private val Merah = Color(0xFFC62828)
 fun ProfilScreen(
     onKeluar: () -> Unit,
     onPerluLogin: () -> Unit,
+    onLihatGrafik: () -> Unit,
     viewModel: ProfilViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -145,7 +146,7 @@ fun ProfilScreen(
 
         val statistik = state.statistik
         if (statistik != null) {
-            KartuStatistik(statistik = statistik)
+            KartuStatistik(statistik = statistik, onLihatGrafik = onLihatGrafik)
         }
 
         OutlinedButton(
@@ -165,7 +166,7 @@ fun ProfilScreen(
 }
 
 @Composable
-private fun KartuStatistik(statistik: StatistikBelanja) {
+private fun KartuStatistik(statistik: StatistikBelanja, onLihatGrafik: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Statistik Belanja", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -213,6 +214,14 @@ private fun KartuStatistik(statistik: StatistikBelanja) {
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
             )
+        }
+        Button(
+            onClick = onLihatGrafik,
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = HijauTua),
+            shape = CircleShape,
+        ) {
+            Text("Lihat grafik belanja", color = Color.White, fontSize = 14.sp)
         }
     }
 }

@@ -12,9 +12,27 @@ private val namaBulan = listOf(
     "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
 )
 
-fun formatRupiah(angka: Int): String {
+fun formatRupiah(angka: Int): String = formatRupiah(angka.toLong())
+
+fun formatRupiah(angka: Long): String {
     val format = NumberFormat.getNumberInstance(Locale("id", "ID"))
     return "Rp ${format.format(angka)}"
+}
+
+// Versi pendek untuk label grafik: 25000 -> "Rp 25 rb", 1200000 -> "Rp 1,2 jt".
+fun formatRupiahSingkat(angka: Long): String {
+    val format = NumberFormat.getNumberInstance(Locale("id", "ID"))
+    format.maximumFractionDigits = 1
+    // Batas 999.950 (bukan 1.000.000) supaya hasil pembulatan tidak menjadi "1.000 rb"
+    return if (angka >= 999_950_000) {
+        "Rp ${format.format(angka / 1_000_000_000.0)} M"
+    } else if (angka >= 999_950) {
+        "Rp ${format.format(angka / 1_000_000.0)} jt"
+    } else if (angka >= 1_000) {
+        "Rp ${format.format(angka / 1_000.0)} rb"
+    } else {
+        "Rp $angka"
+    }
 }
 
 // "2026-11-28" -> "28 Nov 2026". Ditulis manual karena java.time butuh API 26, minSdk kita 24.
@@ -31,7 +49,9 @@ fun formatTanggal(tanggal: String): String {
 }
 
 // selisih = total sebenarnya - total estimasi. Positif berarti belanja lebih mahal dari estimasi.
-fun teksSelisih(selisih: Int): String {
+fun teksSelisih(selisih: Int): String = teksSelisih(selisih.toLong())
+
+fun teksSelisih(selisih: Long): String {
     return if (selisih > 0) {
         "Lebih mahal ${formatRupiah(selisih)}"
     } else if (selisih < 0) {

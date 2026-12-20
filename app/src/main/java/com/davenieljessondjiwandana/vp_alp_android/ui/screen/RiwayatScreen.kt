@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Receipt
 import androidx.compose.material3.Button
@@ -29,6 +31,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -59,6 +62,7 @@ private val Merah = Color(0xFFC62828)
 @Composable
 fun RiwayatScreen(
     onBukaDetail: (String) -> Unit,
+    onLihatGrafik: () -> Unit,
     onPerluLogin: () -> Unit,
     viewModel: RiwayatViewModel = viewModel(),
 ) {
@@ -81,7 +85,20 @@ fun RiwayatScreen(
             .padding(horizontal = 20.dp)
             .padding(top = 16.dp)
     ) {
-        Text("Riwayat Belanja", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Riwayat Belanja",
+                color = Ink,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onLihatGrafik) {
+                Icon(Icons.Outlined.BarChart, contentDescription = null, tint = HijauTua, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Grafik", color = HijauTua, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
         Text("Perbandingan estimasi dan belanja sebenarnya", color = Abu, fontSize = 14.sp)
         Spacer(Modifier.height(16.dp))
 
@@ -134,6 +151,7 @@ fun RiwayatScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(bottom = 16.dp),
                 ) {
                     items(state.daftar, key = { it.id }) { riwayat ->
                         RiwayatCard(riwayat = riwayat, onClick = { onBukaDetail(riwayat.id) })
@@ -184,30 +202,23 @@ private fun RiwayatCard(riwayat: RiwayatRingkasanDto, onClick: () -> Unit) {
                 }
                 Text(riwayat.namaKabkota, color = Abu, fontSize = 12.sp)
                 Spacer(Modifier.height(10.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Estimasi ${formatRupiah(riwayat.totalEstimasi)}", color = Abu, fontSize = 12.sp)
-                        Text(
-                            "Sebenarnya ${formatRupiah(riwayat.totalSebenarnya)}",
-                            color = Ink,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                    }
-                    Text(
-                        teksSelisih(riwayat.selisih),
-                        color = warnaSelisih,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier
-                            .background(warnaSelisih.copy(alpha = 0.12f), CircleShape)
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                    )
-                }
+                Text("Estimasi ${formatRupiah(riwayat.totalEstimasi)}", color = Abu, fontSize = 12.sp)
+                Text(
+                    "Sebenarnya ${formatRupiah(riwayat.totalSebenarnya)}",
+                    color = Ink,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    teksSelisih(riwayat.selisih),
+                    color = warnaSelisih,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .background(warnaSelisih.copy(alpha = 0.12f), CircleShape)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                )
             }
         }
     }

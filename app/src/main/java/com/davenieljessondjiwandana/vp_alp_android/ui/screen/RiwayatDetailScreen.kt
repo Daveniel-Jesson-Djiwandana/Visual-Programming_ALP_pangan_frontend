@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,6 +49,7 @@ import com.davenieljessondjiwandana.vp_alp_android.util.formatRupiah
 import com.davenieljessondjiwandana.vp_alp_android.util.formatTanggalWaktu
 import com.davenieljessondjiwandana.vp_alp_android.util.teksSelisih
 import com.davenieljessondjiwandana.vp_alp_android.viewmodel.RiwayatDetailViewModel
+import kotlin.math.roundToInt
 
 private val HijauTua = Color(0xFF1E3A2B)
 private val Hijau = Color(0xFF2E6B3F)
@@ -127,6 +129,7 @@ private fun IsiDetail(detail: RiwayatDetailDto) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(bottom = 16.dp),
     ) {
         item {
             Card(
@@ -169,7 +172,7 @@ private fun BarisTotal(label: String, nilai: String, warnaNilai: Color) {
 @Composable
 private fun ItemRiwayatRow(item: ItemRiwayatDto) {
     // Kontribusi per bahan = (harga sebenarnya - harga estimasi) x jumlah
-    val kontribusi = ((item.hargaSebenarnya - item.hargaEstimasi) * item.jumlah).toInt()
+    val kontribusi = ((item.hargaSebenarnya - item.hargaEstimasi) * item.jumlah).roundToInt()
     val estimasiTersedia = item.hargaEstimasi > 0
 
     Card(
@@ -181,7 +184,13 @@ private fun ItemRiwayatRow(item: ItemRiwayatDto) {
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(item.namaBahan, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    item.namaBahan,
+                    color = Ink,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                )
                 Text("${formatJumlahRiwayat(item.jumlah)} ${item.satuan}", color = Abu, fontSize = 13.sp)
             }
             val teksEstimasi = if (estimasiTersedia) {
@@ -196,7 +205,12 @@ private fun ItemRiwayatRow(item: ItemRiwayatDto) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Dibayar ${formatRupiah(item.hargaSebenarnya)} / ${item.satuan}", color = Ink, fontSize = 13.sp)
+                Text(
+                    "Dibayar ${formatRupiah(item.hargaSebenarnya)} / ${item.satuan}",
+                    color = Ink,
+                    fontSize = 13.sp,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                )
                 // Tanpa harga estimasi, selisih per bahan tidak bermakna
                 if (estimasiTersedia) {
                     Text(

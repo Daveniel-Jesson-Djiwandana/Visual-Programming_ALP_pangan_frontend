@@ -1,7 +1,9 @@
 package com.davenieljessondjiwandana.vp_alp_android.ui.widgets
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,11 +26,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.davenieljessondjiwandana.vp_alp_android.models.dto.SorotanItemDto
-import com.davenieljessondjiwandana.vp_alp_android.models.dto.SorotanResponseDto
+import com.davenieljessondjiwandana.vp_alp_android.data.dto.SorotanItemDto
+import com.davenieljessondjiwandana.vp_alp_android.data.dto.SorotanResponseDto
+import com.davenieljessondjiwandana.vp_alp_android.util.formatRupiah
+import com.davenieljessondjiwandana.vp_alp_android.util.formatTanggal
+import com.davenieljessondjiwandana.vp_alp_android.util.gambarBahan
 import java.util.Locale
 import kotlin.math.abs
 
@@ -42,10 +49,6 @@ private val Garis = Color(0xFFE2E8DC)
 
 private val LocaleId: Locale = Locale.forLanguageTag("id-ID")
 
-private fun formatRupiah(harga: Int): String {
-    return "Rp " + String.format(LocaleId, "%,d", harga)
-}
-
 private fun formatPersen(persen: Double): String {
     return String.format(LocaleId, "%.1f%%", abs(persen))
 }
@@ -53,6 +56,7 @@ private fun formatPersen(persen: Double): String {
 @Composable
 fun SorotanSection(
     sorotan: SorotanResponseDto,
+    onBukaDetail: (SorotanItemDto) -> Unit,
     modifier: Modifier = Modifier,
     tampilkanNaik: Boolean = true,
     tampilkanTurun: Boolean = true,
@@ -61,10 +65,17 @@ fun SorotanSection(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val terbaru = sorotan.tanggalTerbaru
+        val pembanding = sorotan.tanggalPembanding
+        if (terbaru == null || pembanding == null) {
+            Text("Sorotan Harga", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Text("Belum ada data harga yang bisa dibandingkan di daerah ini.", color = Abu, fontSize = 13.sp)
+            return@Column
+        }
         Column {
             Text("Sorotan Harga", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                "${sorotan.tanggalPembanding} → ${sorotan.tanggalTerbaru}",
+                "${formatTanggal(pembanding)} → ${formatTanggal(terbaru)}",
                 color = Abu,
                 fontSize = 12.sp,
             )
@@ -77,6 +88,7 @@ fun SorotanSection(
                 warnaLatar = MerahMuda,
                 ikon = Icons.AutoMirrored.Filled.TrendingUp,
                 pesanKosong = "Tidak ada bahan yang naik 5% atau lebih.",
+                onBukaDetail = onBukaDetail,
             )
         }
         if (tampilkanTurun) {
@@ -87,6 +99,7 @@ fun SorotanSection(
                 warnaLatar = HijauMuda,
                 ikon = Icons.AutoMirrored.Filled.TrendingDown,
                 pesanKosong = "Tidak ada bahan yang turun 5% atau lebih.",
+                onBukaDetail = onBukaDetail,
             )
         }
     }
@@ -100,6 +113,7 @@ private fun SorotanGroup(
     warnaLatar: Color,
     ikon: ImageVector,
     pesanKosong: String,
+    onBukaDetail: (SorotanItemDto) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(judul, color = warna, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -107,7 +121,13 @@ private fun SorotanGroup(
             Text(pesanKosong, color = Abu, fontSize = 13.sp)
         } else {
             items.forEach { item ->
-                SorotanRow(item = item, warna = warna, warnaLatar = warnaLatar, ikon = ikon)
+                SorotanRow(
+                    item = item,
+                    warna = warna,
+                    warnaLatar = warnaLatar,
+                    ikon = ikon,
+                    onClick = { onBukaDetail(item) },
+                )
             }
         }
     }
@@ -119,7 +139,9 @@ private fun SorotanRow(
     warna: Color,
     warnaLatar: Color,
     ikon: ImageVector,
+    onClick: () -> Unit,
 ) {
+    val gambar = gambarBahan(item.nama)
     val panah = if (item.persen >= 0) "▲" else "▼"
     Row(
         modifier = Modifier
@@ -127,6 +149,7 @@ private fun SorotanRow(
             .clip(RoundedCornerShape(20.dp))
             .background(Color.White)
             .border(1.dp, Garis, RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -134,13 +157,22 @@ private fun SorotanRow(
             modifier = Modifier
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(warnaLatar),
+                .background(if (gambar != null) Color.White else warnaLatar),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(ikon, contentDescription = null, tint = warna, modifier = Modifier.size(22.dp))
+            if (gambar != null) {
+                Image(
+                    painter = painterResource(gambar),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(40.dp),
+                )
+            } else {
+                Icon(ikon, contentDescription = null, tint = warna, modifier = Modifier.size(22.dp))
+            }
         }
         Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
             Text(item.nama, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Text(
                 "per ${item.satuan} · sebelumnya ${formatRupiah(item.hargaPembanding)}",

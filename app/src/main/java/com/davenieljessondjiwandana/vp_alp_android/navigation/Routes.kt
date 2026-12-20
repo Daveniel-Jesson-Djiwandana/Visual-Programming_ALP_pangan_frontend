@@ -29,6 +29,9 @@ sealed class Route(
         }
     }
 
+    // Dibuka dari Riwayat dan Profil. Tab Riwayat yang terlihat aktif.
+    data object Grafik : Route("grafik", "Grafik", Icons.Outlined.History)
+
     // Tidak masuk bottom nav, dan bottom nav disembunyikan di dua layar ini.
     data object Login : Route("login", "Masuk", Icons.Filled.Lock)
     data object Register : Route("register", "Daftar", Icons.Filled.PersonAdd)
