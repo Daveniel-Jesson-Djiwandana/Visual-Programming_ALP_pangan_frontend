@@ -1,13 +1,12 @@
 package com.davenieljessondjiwandana.vp_alp_android.ui.screen
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,8 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,15 +22,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.outlined.ShoppingBag
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -47,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -66,22 +62,30 @@ import com.davenieljessondjiwandana.vp_alp_android.data.dto.ItemKeranjangDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.KabkotaDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.KeranjangDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.RiwayatDetailDto
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.BarisNilai
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.FotoBahan
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.JudulLayar
 import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.KabkotaDropdown
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.KartuPesan
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.Memuat
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.PesanGagal
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.TombolUtama
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.kartu
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.warnaSelisih
+import com.davenieljessondjiwandana.vp_alp_android.util.formatAngka
 import com.davenieljessondjiwandana.vp_alp_android.util.formatRupiah
 import com.davenieljessondjiwandana.vp_alp_android.util.teksSelisih
 import com.davenieljessondjiwandana.vp_alp_android.viewmodel.KeranjangViewModel
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-private val HijauTua = Color(0xFF1E3A2B)
-private val Hijau = Color(0xFF2E6B3F)
-private val Sage = Color(0xFFD5E4C8)
-private val SageMuda = Color(0xFFEDF3E6)
-private val Ink = Color(0xFF1B2A20)
-private val Abu = Color(0xFF66736A)
-private val Garis = Color(0xFFE2E8DC)
-private val MerahMuda = Color(0xFFFDECEA)
-private val Merah = Color(0xFFC62828)
+
+private val Teal = Color(0xFF0E7C86)
+private val TealMuda = Color(0xFFD9EEEC)
+private val Ink = Color(0xFF10201F)
+private val Abu = Color(0xFF56696A)
+private val Garis = Color(0xFFDCE6E5)
+private val Merah = Color(0xFFB3261E)
 
 @Composable
 fun KeranjangScreen(
@@ -110,71 +114,47 @@ fun KeranjangScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .padding(horizontal = 20.dp)
-            .padding(top = 16.dp, bottom = 12.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Keranjang Belanja", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text("Rencana belanja bahan pokok", color = Abu, fontSize = 14.sp)
-            }
+    Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+        JudulLayar("Keranjang") {
             if (state.keranjang != null) {
                 TextButton(
                     onClick = { tampilKonfirmasiKosongkan = true },
                     enabled = !state.isMenyimpan,
                 ) {
-                    Text("Kosongkan", color = Merah)
+                    Text("Kosongkan", color = Merah, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
-
-        Spacer(Modifier.height(16.dp))
 
         val keranjang = state.keranjang
         val riwayatBaru = state.riwayatBaru
         val pesanError = state.errorMessage
 
-        // Error saat dialog terbuka ditampilkan di dalam dialog, bukan di sini.
-        if (pesanError != null && !tampilDialogSelesai) {
-            Text(pesanError, color = Merah, fontSize = 13.sp)
-            Spacer(Modifier.height(8.dp))
-        }
-
         if (state.isLoading) {
-            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = HijauTua)
-            }
+            Memuat()
         } else if (riwayatBaru != null) {
-            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                SelesaiBerhasil(riwayat = riwayatBaru, onTutup = { viewModel.tutupPesanSukses() })
-            }
+            SelesaiBerhasil(riwayat = riwayatBaru, onTutup = { viewModel.tutupPesanSukses() })
         } else if (keranjang == null && pesanError != null) {
             // Gagal memuat belum tentu kosong, jadi jangan tampilkan "keranjang kosong".
-            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Button(
-                    onClick = { viewModel.muat() },
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(containerColor = HijauTua),
-                ) {
-                    Text("Coba lagi", color = Color.White)
-                }
-            }
+            PesanGagal(pesanError, onCobaLagi = { viewModel.muat() })
         } else if (keranjang == null || keranjang.items.isEmpty()) {
-            Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                KeranjangKosong(
-                    sedangMenyimpan = state.isMenyimpan,
-                    onPakaiTerakhir = { viewModel.pakaiKeranjangTerakhir() },
+            KartuPesan("Keranjang masih kosong", "Tekan tombol + di samping bahan untuk mengisinya.") {
+                TombolUtama(
+                    "Pakai keranjang terakhir",
+                    onClick = { viewModel.pakaiKeranjangTerakhir() },
+                    enabled = !state.isMenyimpan,
                 )
             }
         } else {
+            // Error saat dialog terbuka ditampilkan di dalam dialog, bukan di sini.
+            if (pesanError != null && !tampilDialogSelesai) {
+                Text(
+                    pesanError,
+                    color = Merah,
+                    fontSize = 15.sp,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+                )
+            }
             IsiKeranjang(
                 keranjang = keranjang,
                 daftarKabkota = state.daftarKabkota,
@@ -209,8 +189,8 @@ fun KeranjangScreen(
         AlertDialog(
             onDismissRequest = { tampilKonfirmasiKosongkan = false },
             containerColor = Color.White,
-            shape = RoundedCornerShape(24.dp),
-            title = { Text("Kosongkan keranjang?", color = Ink, fontWeight = FontWeight.Bold) },
+            shape = RoundedCornerShape(26.dp),
+            title = { Text("Kosongkan keranjang?", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) },
             text = { Text("Semua bahan di keranjang akan dihapus.", color = Abu) },
             confirmButton = {
                 Button(
@@ -234,68 +214,13 @@ fun KeranjangScreen(
 }
 
 @Composable
-private fun KeranjangKosong(sedangMenyimpan: Boolean, onPakaiTerakhir: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            modifier = Modifier.size(96.dp).background(Sage, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Outlined.ShoppingBag,
-                contentDescription = null,
-                tint = HijauTua,
-                modifier = Modifier.size(44.dp),
-            )
-        }
-        Spacer(Modifier.height(16.dp))
-        Text("Keranjang belanja masih kosong", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "Tambahkan bahan lewat tombol keranjang di tab Harga",
-            color = Abu,
-            fontSize = 14.sp,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(16.dp))
-        Button(
-            onClick = onPakaiTerakhir,
-            enabled = !sedangMenyimpan,
-            shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(containerColor = HijauTua),
-        ) {
-            Text("Pakai keranjang terakhir", color = Color.White)
-        }
-    }
-}
-
-@Composable
 private fun SelesaiBerhasil(riwayat: RiwayatDetailDto, onTutup: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(
-            imageVector = Icons.Default.CheckCircle,
-            contentDescription = null,
-            tint = Hijau,
-            modifier = Modifier.size(48.dp),
-        )
-        Spacer(Modifier.height(8.dp))
-        Text("Belanja selesai dan tercatat di Riwayat", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(8.dp))
-        Text("Estimasi: ${formatRupiah(riwayat.totalEstimasi)}", color = Abu, fontSize = 14.sp)
-        Text("Sebenarnya: ${formatRupiah(riwayat.totalSebenarnya)}", color = Abu, fontSize = 14.sp)
-        Text(
-            teksSelisih(riwayat.selisih),
-            color = if (riwayat.selisih > 0) Merah else Hijau,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
-        )
-        Spacer(Modifier.height(12.dp))
-        Button(
-            onClick = onTutup,
-            shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(containerColor = HijauTua),
-        ) {
-            Text("Oke", color = Color.White)
-        }
+    KartuPesan("Belanja tercatat di Riwayat") {
+        BarisNilai("Estimasi", formatRupiah(riwayat.totalEstimasi))
+        BarisNilai("Dibayar", formatRupiah(riwayat.totalSebenarnya))
+        BarisNilai("Selisih", teksSelisih(riwayat.selisih), warnaSelisih(riwayat.selisih.toLong()))
+        Spacer(Modifier.height(14.dp))
+        TombolUtama("Oke", onClick = onTutup, modifier = Modifier.fillMaxWidth())
     }
 }
 
@@ -310,7 +235,7 @@ private fun IsiKeranjang(
     onSelesai: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier) {
+    Column(modifier = modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
         // Kalau daftar daerah gagal dimuat, tetap tampilkan daerah keranjang (tanpa bisa diganti).
         val kabkotaKeranjang = daftarKabkota.firstOrNull { it.kode == keranjang.kabkota }
             ?: KabkotaDto(keranjang.kabkota, keranjang.namaKabkota)
@@ -319,69 +244,57 @@ private fun IsiKeranjang(
             terpilih = kabkotaKeranjang,
             onPilih = onPilihKabkota,
             modifier = Modifier.fillMaxWidth(),
+            latar = Color.White,
         )
         Text(
-            "Ganti daerah akan menghitung ulang harga estimasi semua bahan",
+            "Estimasi mengikuti harga di daerah ini",
             color = Abu,
-            fontSize = 11.sp,
+            fontSize = 14.sp,
+            modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 12.dp),
         )
 
-        Spacer(Modifier.height(12.dp))
-
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            items(keranjang.items, key = { it.id }) { item ->
-                ItemKeranjangCard(
-                    item = item,
-                    enabled = !sedangMenyimpan,
-                    onKurang = { onUbahJumlah(item, item.jumlah - 1.0) },
-                    onTambah = { onUbahJumlah(item, item.jumlah + 1.0) },
-                    onHapus = { onHapus(item) },
-                )
+        Box(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.kartu().verticalScroll(rememberScrollState()).padding(vertical = 4.dp),
+            ) {
+                keranjang.items.forEach { item ->
+                    key(item.id) {
+                        BarisKeranjang(
+                            item = item,
+                            enabled = !sedangMenyimpan,
+                            onKurang = { onUbahJumlah(item, item.jumlah - 1.0) },
+                            onTambah = { onUbahJumlah(item, item.jumlah + 1.0) },
+                            onHapus = { onHapus(item) },
+                        )
+                    }
+                }
             }
         }
 
         Spacer(Modifier.height(12.dp))
 
         // Ringkasan total di bawah daftar
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = SageMuda),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            shape = RoundedCornerShape(24.dp),
+        Row(
+            modifier = Modifier.kartu().padding(start = 20.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Total Estimasi (${keranjang.items.size} bahan)", color = Abu, fontSize = 12.sp)
-                    Text(
-                        text = formatRupiah(keranjang.totalEstimasi),
-                        color = Ink,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                Button(
-                    onClick = onSelesai,
-                    enabled = !sedangMenyimpan,
-                    colors = ButtonDefaults.buttonColors(containerColor = HijauTua),
-                    shape = CircleShape,
-                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 14.dp),
-                ) {
-                    Text("Selesai Belanja", color = Color.White, fontWeight = FontWeight.SemiBold)
-                }
+            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                Text("Estimasi ${keranjang.items.size} bahan", color = Abu, fontSize = 14.sp)
+                Text(
+                    formatRupiah(keranjang.totalEstimasi),
+                    color = Ink,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.5).sp,
+                )
             }
+            TombolUtama("Selesai belanja", onClick = onSelesai, enabled = !sedangMenyimpan)
         }
     }
 }
 
 @Composable
-private fun ItemKeranjangCard(
+private fun BarisKeranjang(
     item: ItemKeranjangDto,
     enabled: Boolean,
     onKurang: () -> Unit,
@@ -390,90 +303,59 @@ private fun ItemKeranjangCard(
 ) {
     val hargaTersedia = item.hargaEstimasi > 0
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, Garis),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(item.namaBahan, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    val keteranganHarga = if (hargaTersedia) {
-                        "Estimasi: ${formatRupiah(item.hargaEstimasi)} / ${item.satuan}"
-                    } else {
-                        "Harga belum tersedia"
-                    }
-                    Text(keteranganHarga, color = Abu, fontSize = 12.sp)
-                }
-                IconButton(
-                    onClick = onHapus,
-                    enabled = enabled,
-                    modifier = Modifier.size(32.dp).background(MerahMuda, CircleShape),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "Hapus item",
-                        tint = Merah,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = onKurang,
-                        enabled = enabled,
-                        modifier = Modifier.size(32.dp).background(SageMuda, CircleShape),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Remove,
-                            contentDescription = "Kurangi",
-                            tint = Ink,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
+    Row(modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 4.dp)) {
+        FotoBahan(item.namaBahan)
+        Spacer(Modifier.width(13.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(modifier = Modifier.padding(end = 12.dp)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                    Text(item.namaBahan, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                     Text(
-                        text = "${formatJumlah(item.jumlah)} ${item.satuan}",
-                        color = Ink,
+                        if (hargaTersedia) {
+                            "${formatAngka(item.hargaEstimasi.toLong())} per ${item.satuan}"
+                        } else {
+                            "Harga belum tersedia"
+                        },
+                        color = Abu,
                         fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(horizontal = 12.dp),
                     )
-                    IconButton(
-                        onClick = onTambah,
-                        enabled = enabled,
-                        modifier = Modifier.size(32.dp).background(SageMuda, CircleShape),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "Tambah",
-                            tint = HijauTua,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
                 }
-
                 Text(
-                    text = if (hargaTersedia) formatRupiah(item.subtotal) else "-",
+                    if (hargaTersedia) formatAngka(item.subtotal.toLong()) else "-",
                     color = Ink,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.SemiBold,
                 )
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TombolJumlah(Icons.Filled.Remove, "Kurangi ${item.namaBahan}", enabled, onKurang)
+                Text(
+                    "${formatJumlah(item.jumlah)} ${item.satuan}",
+                    color = Ink,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.defaultMinSize(minWidth = 60.dp).padding(horizontal = 4.dp),
+                )
+                TombolJumlah(Icons.Filled.Add, "Tambah ${item.namaBahan}", enabled, onTambah)
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onHapus, enabled = enabled) {
+                    Icon(Icons.Outlined.Delete, contentDescription = "Hapus ${item.namaBahan}", tint = Abu)
+                }
+            }
+        }
+    }
+}
+
+// Area sentuh 48dp dari IconButton, lingkarannya 36dp.
+@Composable
+private fun TombolJumlah(ikon: ImageVector, keterangan: String, enabled: Boolean, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = enabled) {
+        Box(
+            modifier = Modifier.size(36.dp).background(TealMuda, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(ikon, contentDescription = keterangan, tint = Ink, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -517,9 +399,9 @@ private fun SelesaiBelanjaDialog(
             }
         },
         containerColor = Color.White,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(26.dp),
         title = {
-            Text("Harga Sebenarnya", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("Harga yang dibayar", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         },
         text = {
             Column(
@@ -531,7 +413,7 @@ private fun SelesaiBelanjaDialog(
                 Text(
                     "Isi harga per satuan yang benar-benar dibayar. Hapus centang bahan yang tidak jadi dibeli. Riwayat tidak bisa diubah setelah disimpan.",
                     color = Abu,
-                    fontSize = 13.sp,
+                    fontSize = 15.sp,
                 )
                 items.forEach { item ->
                     val nilai = teksHarga[item.bahanId].orEmpty()
@@ -547,7 +429,7 @@ private fun SelesaiBelanjaDialog(
                                 }
                             },
                             enabled = !sedangMenyimpan,
-                            colors = CheckboxDefaults.colors(checkedColor = HijauTua),
+                            colors = CheckboxDefaults.colors(checkedColor = Teal),
                             modifier = Modifier.semantics { contentDescription = "${item.namaBahan} dibeli" },
                         )
                         OutlinedTextField(
@@ -562,11 +444,11 @@ private fun SelesaiBelanjaDialog(
                             enabled = dibeli && !sedangMenyimpan,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(16.dp),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = HijauTua,
-                                focusedLabelColor = HijauTua,
-                                cursorColor = HijauTua,
+                                focusedBorderColor = Teal,
+                                focusedLabelColor = Teal,
+                                cursorColor = Teal,
                             ),
                         )
                     }
@@ -576,16 +458,16 @@ private fun SelesaiBelanjaDialog(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text("Total Sebenarnya:", color = Ink, fontWeight = FontWeight.SemiBold)
-                    Text(formatRupiah(totalSebenarnya), color = HijauTua, fontWeight = FontWeight.Bold)
+                    Text("Total dibayar", color = Ink, fontWeight = FontWeight.SemiBold)
+                    Text(formatRupiah(totalSebenarnya), color = Teal, fontWeight = FontWeight.SemiBold)
                 }
                 if (itemDibeli.isEmpty()) {
-                    Text("Minimal satu bahan harus dibeli", color = Merah, fontSize = 12.sp)
+                    Text("Minimal satu bahan harus dibeli", color = Merah, fontSize = 14.sp)
                 } else if (!semuaTerisi) {
-                    Text("Semua harga wajib diisi dan lebih dari 0", color = Merah, fontSize = 12.sp)
+                    Text("Semua harga wajib diisi dan lebih dari 0", color = Merah, fontSize = 14.sp)
                 }
                 if (pesanError != null) {
-                    Text(pesanError, color = Merah, fontSize = 12.sp)
+                    Text(pesanError, color = Merah, fontSize = 14.sp)
                 }
             }
         },
@@ -594,12 +476,12 @@ private fun SelesaiBelanjaDialog(
                 onClick = { onSimpan(hargaPerBahan, tidakDibeli.toList()) },
                 enabled = itemDibeli.isNotEmpty() && semuaTerisi && !sedangMenyimpan,
                 shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(containerColor = HijauTua),
+                colors = ButtonDefaults.buttonColors(containerColor = Teal),
             ) {
                 if (sedangMenyimpan) {
                     CircularProgressIndicator(color = Color.White, strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
                 } else {
-                    Text("Simpan ke Riwayat", color = Color.White)
+                    Text("Simpan ke riwayat", color = Color.White)
                 }
             }
         },

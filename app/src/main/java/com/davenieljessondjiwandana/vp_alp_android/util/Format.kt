@@ -6,6 +6,8 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private val namaBulan = listOf(
     "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
@@ -14,10 +16,10 @@ private val namaBulan = listOf(
 
 fun formatRupiah(angka: Int): String = formatRupiah(angka.toLong())
 
-fun formatRupiah(angka: Long): String {
-    val format = NumberFormat.getNumberInstance(Locale("id", "ID"))
-    return "Rp ${format.format(angka)}"
-}
+fun formatRupiah(angka: Long): String = "Rp ${formatAngka(angka)}"
+
+// 59333 -> "59.333"
+fun formatAngka(angka: Long): String = NumberFormat.getNumberInstance(Locale("id", "ID")).format(angka)
 
 // Versi pendek untuk label grafik: 25000 -> "Rp 25 rb", 1200000 -> "Rp 1,2 jt".
 fun formatRupiahSingkat(angka: Long): String {
@@ -46,6 +48,33 @@ fun formatTanggal(tanggal: String): String {
         return tanggal
     }
     return "${bagian[2].trimStart('0')} ${namaBulan[bulan - 1]} ${bagian[0]}"
+}
+
+private val namaHari = listOf("Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab")
+
+// "2026-12-20" -> "Min"
+fun namaHariPendek(tanggal: String): String {
+    val bagian = tanggal.split("-").mapNotNull { it.toIntOrNull() }
+    if (bagian.size != 3) {
+        return tanggal
+    }
+    val kalender = Calendar.getInstance()
+    kalender.clear()
+    kalender.set(bagian[0], bagian[1] - 1, bagian[2])
+    return namaHari[kalender.get(Calendar.DAY_OF_WEEK) - 1]
+}
+
+// 56.83 -> "+57%", -17.6 -> "−18%"
+fun formatPersenBulat(persen: Double): String {
+    val tanda = if (persen < 0) "−" else "+"
+    return "$tanda${abs(persen).roundToInt()}%"
+}
+
+// Untuk judul berita: 57.1 -> "naik 57%", -0.42 -> "turun 0,4%"
+fun teksPerubahan(persen: Double): String {
+    val besar = abs(persen)
+    val angka = if (besar < 1) String.format(Locale("id", "ID"), "%.1f", besar) else "${besar.roundToInt()}"
+    return "${if (persen < 0) "turun" else "naik"} $angka%"
 }
 
 // selisih = total sebenarnya - total estimasi. Positif berarti belanja lebih mahal dari estimasi.

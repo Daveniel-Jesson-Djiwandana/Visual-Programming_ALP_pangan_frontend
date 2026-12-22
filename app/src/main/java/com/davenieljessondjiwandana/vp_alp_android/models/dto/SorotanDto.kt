@@ -23,3 +23,12 @@ data class SorotanResponseDto(
     val naik: List<SorotanItemDto>,
     val turun: List<SorotanItemDto>,
 )
+
+// Respons GET /api/sorotan/harian. Semua null kalau belum ada harga yang berubah.
+@Serializable
+data class SorotanHarianDto(
+    val kabkota: String,
+    val tanggal: String?,
+    val tanggalPembanding: String?,
+    val item: SorotanItemDto?,
+)

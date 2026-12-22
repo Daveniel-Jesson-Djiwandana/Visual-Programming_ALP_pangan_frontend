@@ -1,242 +1,197 @@
 package com.davenieljessondjiwandana.vp_alp_android.ui.screen
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import android.widget.Toast
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Eco
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.ShoppingBasket
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.davenieljessondjiwandana.vp_alp_android.data.dto.HargaItemDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.KabkotaDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.SorotanItemDto
-import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.ChipPil
-import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.KabkotaDropdown
-import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.SorotanSection
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.FotoBahan
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.HeaderDaerah
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.KartuPerubahanUtama
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.KartuPesan
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.KreditFoto
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.Memuat
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.PesanGagal
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.TambahKeranjangDialog
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.TombolBulat
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.kartu
+import com.davenieljessondjiwandana.vp_alp_android.util.formatAngka
+import com.davenieljessondjiwandana.vp_alp_android.util.formatPersenBulat
+import com.davenieljessondjiwandana.vp_alp_android.util.fotoBesarBahan
 import com.davenieljessondjiwandana.vp_alp_android.viewmodel.BerandaViewModel
 
-private val HijauTua = Color(0xFF1E3A2B)
-private val Hijau = Color(0xFF2E6B3F)
-private val Sage = Color(0xFFD5E4C8)
-private val SageMuda = Color(0xFFEDF3E6)
-private val Ink = Color(0xFF1B2A20)
-private val Abu = Color(0xFF66736A)
-private val Garis = Color(0xFFE2E8DC)
-private val Merah = Color(0xFFC62828)
-
-private const val FilterSemua = "Semua"
-private const val FilterNaik = "Harga naik"
-private const val FilterTurun = "Harga turun"
+private val Teal = Color(0xFF0E7C86)
+private val Ink = Color(0xFF10201F)
+private val Abu = Color(0xFF56696A)
 
 @Composable
 fun BerandaScreen(
     onLihatHarga: () -> Unit,
-    onBukaProfil: () -> Unit,
     onBukaDetail: (SorotanItemDto, KabkotaDto) -> Unit,
+    onPerluLogin: () -> Unit,
     viewModel: BerandaViewModel = viewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
-    var filter by rememberSaveable { mutableStateOf(FilterSemua) }
+    val context = LocalContext.current
+    var dialogTerbuka by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.muat()
+        viewModel.muatJumlahKeranjang()
     }
+
+    LaunchedEffect(state.pesanKeranjang) {
+        val pesan = state.pesanKeranjang
+        if (pesan != null) {
+            Toast.makeText(context, pesan, Toast.LENGTH_SHORT).show()
+            viewModel.pesanKeranjangSudahTampil()
+        }
+    }
+
+    LaunchedEffect(state.perluLogin) {
+        if (state.perluLogin) {
+            onPerluLogin()
+        }
+    }
+
+    val kabkota = state.kabkotaTerpilih
+    val berita = state.berita
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .statusBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = 20.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+        HeaderDaerah(
+            daftar = state.daftarKabkota,
+            terpilih = kabkota,
+            tanggal = state.sorotan?.tanggalTerbaru,
+            onPilih = { viewModel.pilihKabkota(it) },
         ) {
-            Icon(Icons.Filled.Eco, contentDescription = null, tint = HijauTua, modifier = Modifier.size(30.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(
-                "Pangan Jatim",
-                color = HijauTua,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f),
-            )
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(Color.White)
-                    .border(1.dp, Garis, CircleShape)
-                    .clickable(onClick = onBukaProfil),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Outlined.Person,
-                    contentDescription = "Profil",
-                    tint = Ink,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+            TombolBulat(Icons.Filled.Search, "Cari bahan", onLihatHarga)
         }
-
-        Column {
-            Text("Hai, Selamat Datang!", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text("Ringkasan perubahan harga bahan pokok", color = Abu, fontSize = 14.sp)
-        }
-
-        val kabkota = state.kabkotaTerpilih
-        if (kabkota != null) {
-            KabkotaDropdown(
-                daftar = state.daftarKabkota,
-                terpilih = kabkota,
-                onPilih = { viewModel.pilihKabkota(it) },
-            )
-        }
-
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            listOf(FilterSemua, FilterNaik, FilterTurun).forEach { label ->
-                ChipPil(label = label, terpilih = filter == label, onClick = { filter = label })
-            }
-        }
-
-        BannerHero(onLihatHarga = onLihatHarga)
 
         val pesanError = state.errorMessage
         val sorotan = state.sorotan
         if (pesanError != null) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(pesanError, color = Merah, fontSize = 14.sp, textAlign = TextAlign.Center)
-                Button(
-                    onClick = { viewModel.muat() },
-                    colors = ButtonDefaults.buttonColors(containerColor = HijauTua),
-                    shape = CircleShape,
-                ) {
-                    Text("Coba lagi", color = Color.White)
-                }
+            PesanGagal(pesanError, onCobaLagi = { viewModel.muat() })
+        } else if (sorotan == null || kabkota == null) {
+            Memuat()
+        } else if (berita == null && state.perubahan.isEmpty()) {
+            val pesan = if (sorotan.tanggalPembanding == null) {
+                "Belum ada data harga yang bisa dibandingkan di daerah ini."
+            } else {
+                "Belum ada harga yang berubah belakangan ini."
             }
-        } else if (sorotan != null && kabkota != null) {
-            SorotanSection(
-                sorotan = sorotan,
-                onBukaDetail = { item -> onBukaDetail(item, kabkota) },
-                tampilkanNaik = filter != FilterTurun,
-                tampilkanTurun = filter != FilterNaik,
-            )
+            KartuPesan(pesan)
         } else {
-            Box(modifier = Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = HijauTua)
+            if (berita != null) {
+                KartuPerubahanUtama(
+                    berita = berita,
+                    grafik = state.grafikUtama,
+                    onClick = { onBukaDetail(berita.item, kabkota) },
+                    onTambah = { dialogTerbuka = true },
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+            if (state.perubahan.isNotEmpty()) {
+                DaftarPerubahan(state.perubahan, onBukaDetail = { onBukaDetail(it, kabkota) })
+            }
+            if (berita != null && fotoBesarBahan(berita.item.nama) != null) {
+                KreditFoto()
             }
         }
+    }
+
+    if (dialogTerbuka && berita != null && kabkota != null) {
+        val item = berita.item
+        // Harga di dialog adalah harga terbaru. Berita bisa berasal dari hari sebelumnya, tetapi setelah itu
+        // harganya tidak berubah untuk bahan mana pun, jadi nilainya sama.
+        TambahKeranjangDialog(
+            item = HargaItemDto(item.bahanId, item.nama, item.satuan, kategori = null, harga = item.hargaTerbaru),
+            namaDaerah = kabkota.nama,
+            onTambah = { jumlah ->
+                viewModel.tambahKeKeranjang(item, jumlah)
+                dialogTerbuka = false
+            },
+            onBatal = { dialogTerbuka = false },
+        )
     }
 }
 
 @Composable
-private fun BannerHero(onLihatHarga: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(180.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(listOf(SageMuda, Sage))),
-    ) {
-        // Daun dekorasi di pojok
-        Icon(
-            Icons.Filled.Eco,
-            contentDescription = null,
-            tint = Hijau.copy(alpha = 0.18f),
-            modifier = Modifier
-                .size(140.dp)
-                .align(Alignment.BottomEnd)
-                .offset(x = 30.dp, y = 30.dp)
-                .rotate(-20f),
-        )
-        Box(
-            modifier = Modifier
-                .padding(end = 20.dp)
-                .size(104.dp)
-                .align(Alignment.CenterEnd)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.7f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                Icons.Outlined.ShoppingBasket,
-                contentDescription = null,
-                tint = HijauTua,
-                modifier = Modifier.size(56.dp),
-            )
-        }
-        Column(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 20.dp, end = 140.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                "Belanja Hemat\nHari Ini",
-                color = HijauTua,
-                fontSize = 22.sp,
-                lineHeight = 26.sp,
-                fontWeight = FontWeight.Bold,
-            )
-            Text("Cek harga sebelum ke pasar", color = Abu, fontSize = 13.sp)
-            Spacer(Modifier.height(4.dp))
-            Button(
-                onClick = onLihatHarga,
-                colors = ButtonDefaults.buttonColors(containerColor = HijauTua),
-                shape = CircleShape,
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+private fun DaftarPerubahan(items: List<SorotanItemDto>, onBukaDetail: (SorotanItemDto) -> Unit) {
+    Text(
+        "Berubah minggu ini",
+        color = Ink,
+        fontSize = 18.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 10.dp),
+    )
+    Column(modifier = Modifier.padding(horizontal = 16.dp).kartu().padding(vertical = 4.dp)) {
+        items.forEach { item ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onBukaDetail(item) }
+                    .padding(start = 8.dp, end = 14.dp, top = 7.dp, bottom = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Lihat Harga", color = Color.White, fontSize = 14.sp)
+                FotoBahan(item.nama)
+                Spacer(Modifier.width(13.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(item.nama, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Minggu lalu ${formatAngka(item.hargaPembanding.toLong())}",
+                        color = Abu,
+                        fontSize = 14.sp,
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        formatAngka(item.hargaTerbaru.toLong()),
+                        color = Ink,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        formatPersenBulat(item.persen),
+                        color = if (item.persen < 0) Teal else Ink,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
             }
         }
     }

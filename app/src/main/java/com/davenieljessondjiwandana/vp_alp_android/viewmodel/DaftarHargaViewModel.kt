@@ -142,12 +142,13 @@ class DaftarHargaViewModel(
             }
         }
     }
+}
 
-    private fun pesanGagalTambah(error: ApiResult.Error): String {
-        // Satu keranjang hanya untuk satu daerah (aturan backend)
-        if (error.code == 400 && error.message.contains("kabkota differs")) {
-            return "Keranjang kamu untuk daerah lain. Ganti daerahnya dulu di tab Keranjang."
-        }
-        return "Gagal menambah ke keranjang: ${error.message}"
+// Dipakai juga oleh BerandaViewModel
+internal fun pesanGagalTambah(error: ApiResult.Error): String {
+    // Satu keranjang hanya untuk satu daerah (aturan backend)
+    if (error.code == 400 && error.message.contains("kabkota differs")) {
+        return "Keranjang kamu untuk daerah lain. Ganti daerahnya dulu di tab Keranjang."
     }
+    return "Gagal menambah ke keranjang: ${error.message}"
 }

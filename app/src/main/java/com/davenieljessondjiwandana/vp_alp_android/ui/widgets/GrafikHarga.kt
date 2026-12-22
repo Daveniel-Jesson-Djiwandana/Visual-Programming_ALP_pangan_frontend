@@ -23,13 +23,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.HargaPointDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.PrediksiPointDto
+import com.davenieljessondjiwandana.vp_alp_android.util.formatAngka
 import com.davenieljessondjiwandana.vp_alp_android.util.formatRupiah
 import com.davenieljessondjiwandana.vp_alp_android.util.formatTanggalPendek
 
-private val Hijau = Color(0xFF1E3A2B)
-private val Abu = Color(0xFF66736A)
-private val Garis = Color(0xFFE3E7E1)
-private val Oranye = Color(0xFFC96A12)
+
+private val Teal = Color(0xFF0E7C86)
+private val Abu = Color(0xFF56696A)
+private val Garis = Color(0xFFDCE6E5)
 
 // Grafik garis sederhana. Sumbu X = urutan hari, sumbu Y = harga (min di bawah, max di atas).
 // Kalau ada prediksi, garisnya putus-putus dan menyambung dari harga terakhir.
@@ -61,8 +62,10 @@ fun GrafikHarga(
 
     Column(modifier = modifier.semantics { contentDescription = ringkasan }) {
         if (prediksi.isNotEmpty()) {
-            LegendaGrafik(
-                listOf("Harga asli" to Hijau, "Prediksi" to Oranye),
+            Text(
+                "Garis putus-putus adalah prediksi",
+                color = Abu,
+                fontSize = 14.sp,
                 modifier = Modifier.padding(bottom = 10.dp),
             )
         }
@@ -71,8 +74,8 @@ fun GrafikHarga(
                 modifier = Modifier.fillMaxHeight().padding(end = 8.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(formatRupiah(tertinggi), color = Abu, fontSize = 10.sp)
-                Text(formatRupiah(terendah), color = Abu, fontSize = 10.sp)
+                Text(formatAngka(tertinggi.toLong()), color = Abu, fontSize = 12.sp)
+                Text(formatAngka(terendah.toLong()), color = Abu, fontSize = 12.sp)
             }
 
             Canvas(modifier = Modifier.weight(1f).fillMaxHeight()) {
@@ -113,7 +116,7 @@ fun GrafikHarga(
                 area.lineTo(terakhir.x, tinggi)
                 area.lineTo(titik(0, daftarHarga.first()).x, tinggi)
                 area.close()
-                drawPath(area, color = Hijau.copy(alpha = 0.12f))
+                drawPath(area, color = Teal.copy(alpha = 0.10f))
 
                 if (prediksi.isNotEmpty()) {
                     // Pita rentang: menyusuri batas atas, lalu kembali lewat batas bawah
@@ -132,13 +135,13 @@ fun GrafikHarga(
                         pita.lineTo(bawah.x, bawah.y)
                     }
                     pita.close()
-                    drawPath(pita, color = Oranye.copy(alpha = 0.18f))
+                    drawPath(pita, color = Teal.copy(alpha = 0.20f))
                     val putus = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
-                    drawPath(garisPrediksi, Oranye, style = Stroke(width = 2.5.dp.toPx(), pathEffect = putus))
+                    drawPath(garisPrediksi, Teal, style = Stroke(width = 2.5.dp.toPx(), pathEffect = putus))
                 }
 
-                drawPath(garis, color = Hijau, style = Stroke(width = 2.5.dp.toPx()))
-                drawCircle(Hijau, radius = 4.dp.toPx(), center = terakhir)
+                drawPath(garis, color = Teal, style = Stroke(width = 2.5.dp.toPx()))
+                drawCircle(Teal, radius = 4.dp.toPx(), center = terakhir)
             }
         }
 
@@ -148,14 +151,14 @@ fun GrafikHarga(
                 modifier = Modifier.weight(data.size.toFloat()),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(formatTanggalPendek(data.first().tanggal), color = Abu, fontSize = 10.sp)
-                Text(formatTanggalPendek(data.last().tanggal), color = Abu, fontSize = 10.sp)
+                Text(formatTanggalPendek(data.first().tanggal), color = Abu, fontSize = 12.sp)
+                Text(formatTanggalPendek(data.last().tanggal), color = Abu, fontSize = 12.sp)
             }
             if (prediksi.isNotEmpty()) {
                 Text(
                     formatTanggalPendek(prediksi.last().tanggal),
-                    color = Oranye,
-                    fontSize = 10.sp,
+                    color = Teal,
+                    fontSize = 12.sp,
                     textAlign = TextAlign.End,
                     maxLines = 1,
                     modifier = Modifier.weight(prediksi.size.toFloat()),

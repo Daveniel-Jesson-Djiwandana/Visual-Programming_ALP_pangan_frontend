@@ -1,7 +1,6 @@
 package com.davenieljessondjiwandana.vp_alp_android.ui.widgets
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
@@ -15,25 +14,23 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val HijauTua = Color(0xFF1E3A2B)
-private val Ink = Color(0xFF1B2A20)
-private val Garis = Color(0xFFE2E8DC)
+private val Teal = Color(0xFF0E7C86)
+private val Ink = Color(0xFF10201F)
 
 @Composable
-fun ChipPil(label: String, terpilih: Boolean, onClick: () -> Unit) {
+fun ChipPil(label: String, terpilih: Boolean, onClick: () -> Unit, latar: Color = Color.White) {
     Box(
         modifier = Modifier
             .clip(CircleShape)
-            .background(if (terpilih) HijauTua else Color.White)
-            .border(1.dp, if (terpilih) HijauTua else Garis, CircleShape)
+            .background(if (terpilih) Teal else latar)
             .selectable(selected = terpilih, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
         Text(
             label,
             color = if (terpilih) Color.White else Ink,
-            fontSize = 14.sp,
-            fontWeight = if (terpilih) FontWeight.SemiBold else FontWeight.Normal,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium,
         )
     }
 }

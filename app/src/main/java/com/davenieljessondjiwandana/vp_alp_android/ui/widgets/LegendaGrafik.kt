@@ -16,7 +16,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Abu = Color(0xFF66736A)
+
+private val Abu = Color(0xFF56696A)
 
 @Composable
 fun LegendaGrafik(daftar: List<Pair<String, Color>>, modifier: Modifier = Modifier) {
@@ -24,7 +25,7 @@ fun LegendaGrafik(daftar: List<Pair<String, Color>>, modifier: Modifier = Modifi
         daftar.forEach { (label, warna) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(warna))
-                Text(label, color = Abu, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
+                Text(label, color = Abu, fontSize = 14.sp, modifier = Modifier.padding(start = 6.dp))
             }
         }
     }

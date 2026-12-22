@@ -54,3 +54,11 @@ fun slugBahan(nama: String): String =
 // null kalau bahan belum punya foto, pemanggil menampilkan huruf awal sebagai gantinya.
 @DrawableRes
 fun gambarBahan(nama: String): Int? = petaGambarBahan[slugBahan(nama)]
+
+// Foto penuh untuk kartu utama Beranda. null = pakai gambarBahan().
+// shortcut: satu foto cabe rawit dipakai untuk semua cabe merah, ganti kalau sudah ada foto per jenis.
+@DrawableRes
+fun fotoBesarBahan(nama: String): Int? = when (slugBahan(nama)) {
+    "bahan_cabe_rawit_merah", "bahan_cabe_merah_besar", "bahan_cabe_merah_keriting" -> R.drawable.foto_cabe
+    else -> null
+}

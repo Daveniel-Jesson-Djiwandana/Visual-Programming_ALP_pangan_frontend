@@ -8,7 +8,7 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.outlined.Sell
-import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.outlined.ShoppingBasket
 import androidx.compose.ui.graphics.vector.ImageVector
 
 sealed class Route(
@@ -18,7 +18,7 @@ sealed class Route(
 ) {
     data object Beranda : Route("beranda", "Beranda", Icons.Outlined.Home)
     data object Harga : Route("harga", "Harga", Icons.Outlined.Sell)
-    data object Keranjang : Route("keranjang", "Keranjang", Icons.Filled.ShoppingCart)
+    data object Keranjang : Route("keranjang", "Keranjang", Icons.Outlined.ShoppingBasket)
     data object Riwayat : Route("riwayat", "Riwayat", Icons.Outlined.History)
     data object Profil : Route("profil", "Profil", Icons.Outlined.Person)
 
@@ -50,5 +50,4 @@ sealed class Route(
     }
 }
 
-// Keranjang di urutan ketiga supaya tombol bulatnya pas di tengah
 val bottomRoutes = listOf(Route.Beranda, Route.Harga, Route.Keranjang, Route.Riwayat, Route.Profil)

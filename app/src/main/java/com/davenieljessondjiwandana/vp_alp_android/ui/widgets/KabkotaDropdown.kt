@@ -1,21 +1,14 @@
 package com.davenieljessondjiwandana.vp_alp_android.ui.widgets
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,21 +20,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.KabkotaDto
 
-private val HijauTua = Color(0xFF1E3A2B)
-private val Ink = Color(0xFF1B2A20)
-private val Garis = Color(0xFFE2E8DC)
+private val Ink = Color(0xFF10201F)
+private val TealMuda = Color(0xFFD9EEEC)
 
+// Pilihan daerah selebar kolom isian, dipakai di Keranjang dan Daftar akun.
 @Composable
 fun KabkotaDropdown(
     daftar: List<KabkotaDto>,
     terpilih: KabkotaDto,
     onPilih: (KabkotaDto) -> Unit,
     modifier: Modifier = Modifier,
+    latar: Color = TealMuda,
 ) {
     var terbuka by remember { mutableStateOf(false) }
 
@@ -49,38 +44,21 @@ fun KabkotaDropdown(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(CircleShape)
-                .background(Color.White)
-                .border(1.dp, Garis, CircleShape)
-                .clickable { terbuka = true }
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .clip(RoundedCornerShape(16.dp))
+                .background(latar)
+                .clickable(onClickLabel = "Pilih daerah") { terbuka = true }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Outlined.LocationOn, contentDescription = null, tint = HijauTua, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
             Text(
                 terpilih.nama,
                 color = Ink,
-                fontSize = 15.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.weight(1f),
             )
-            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Pilih daerah", tint = Ink)
+            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = Ink)
         }
-        DropdownMenu(
-            expanded = terbuka,
-            onDismissRequest = { terbuka = false },
-            containerColor = Color.White,
-        ) {
-            daftar.forEach { kabkota ->
-                DropdownMenuItem(
-                    text = { Text(kabkota.nama, color = Ink) },
-                    onClick = {
-                        onPilih(kabkota)
-                        terbuka = false
-                    },
-                )
-            }
-        }
+        MenuKabkota(terbuka, daftar, onPilih = onPilih, onTutup = { terbuka = false })
     }
 }

@@ -22,11 +22,11 @@ import com.davenieljessondjiwandana.vp_alp_android.data.dto.KontribusiBahanDto
 import com.davenieljessondjiwandana.vp_alp_android.util.formatRupiah
 import kotlin.math.abs
 
-private val Merah = Color(0xFFC62828)
-private val Hijau = Color(0xFF2E6B3F)
-private val Ink = Color(0xFF1B2A20)
-private val Abu = Color(0xFF66736A)
-private val Garis = Color(0xFFE3E7E1)
+
+private val Teal = Color(0xFF0E7C86)
+private val Ink = Color(0xFF10201F)
+private val Abu = Color(0xFF56696A)
+private val Garis = Color(0xFFDCE6E5)
 
 // Garis tengah = sesuai estimasi. Ke kanan membuat total naik, ke kiri membuat total turun.
 @Composable
@@ -41,14 +41,14 @@ fun GrafikKontribusiBahan(data: List<KontribusiBahanDto>, modifier: Modifier = M
 
     Column(
         modifier = modifier.semantics { contentDescription = ringkasan },
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        LegendaGrafik(listOf("Total turun" to Hijau, "Total naik" to Merah))
+        LegendaGrafik(listOf("Total turun" to Teal, "Total naik" to Ink))
         data.forEach { bahan ->
             val warna = if (bahan.kontribusi > 0) {
-                Merah
+                Ink
             } else if (bahan.kontribusi < 0) {
-                Hijau
+                Teal
             } else {
                 Abu
             }
@@ -64,22 +64,24 @@ fun GrafikKontribusiBahan(data: List<KontribusiBahanDto>, modifier: Modifier = M
                     Text(
                         "${bahan.namaBahan} (${bahan.jumlahBelanja}x belanja)",
                         color = Ink,
-                        fontSize = 13.sp,
+                        fontSize = 15.sp,
                         modifier = Modifier.weight(1f).padding(end = 8.dp),
                     )
                     Text(
                         tanda + formatRupiah(abs(bahan.kontribusi)),
                         color = warna,
-                        fontSize = 13.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
-                Canvas(Modifier.fillMaxWidth().height(14.dp)) {
-                    val tengah = size.width / 2f
-                    val panjang = abs(bahan.kontribusi).toFloat() / terbesar * tengah
-                    val kiri = if (bahan.kontribusi < 0) tengah - panjang else tengah
-                    drawRect(warna, Offset(kiri, 0f), Size(panjang, size.height))
-                    drawLine(Garis, Offset(tengah, 0f), Offset(tengah, size.height), strokeWidth = 2.dp.toPx())
+                if (bahan.kontribusi != 0) {
+                    Canvas(Modifier.fillMaxWidth().height(14.dp)) {
+                        val tengah = size.width / 2f
+                        val panjang = abs(bahan.kontribusi).toFloat() / terbesar * tengah
+                        val kiri = if (bahan.kontribusi < 0) tengah - panjang else tengah
+                        drawRect(warna, Offset(kiri, 0f), Size(panjang, size.height))
+                        drawLine(Garis, Offset(tengah, 0f), Offset(tengah, size.height), strokeWidth = 2.dp.toPx())
+                    }
                 }
             }
         }

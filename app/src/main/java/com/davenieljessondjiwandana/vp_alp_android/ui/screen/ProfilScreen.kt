@@ -1,8 +1,7 @@
 package com.davenieljessondjiwandana.vp_alp_android.ui.screen
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,22 +13,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.Receipt
-import androidx.compose.material.icons.outlined.Savings
-import androidx.compose.material.icons.outlined.ShowChart
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,27 +28,37 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.davenieljessondjiwandana.vp_alp_android.data.dto.RiwayatRingkasanDto
+import com.davenieljessondjiwandana.vp_alp_android.data.dto.UserDto
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.BarisNilai
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.JudulLayar
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.KartuPesan
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.Memuat
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.PesanGagal
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.TombolUtama
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.kartu
+import com.davenieljessondjiwandana.vp_alp_android.ui.widgets.warnaSelisih
 import com.davenieljessondjiwandana.vp_alp_android.util.formatRupiah
+import com.davenieljessondjiwandana.vp_alp_android.util.formatRupiahSingkat
+import com.davenieljessondjiwandana.vp_alp_android.util.formatTanggalWaktu
 import com.davenieljessondjiwandana.vp_alp_android.util.teksSelisih
 import com.davenieljessondjiwandana.vp_alp_android.viewmodel.ProfilViewModel
 import com.davenieljessondjiwandana.vp_alp_android.viewmodel.StatistikBelanja
 
-private val HijauTua = Color(0xFF1E3A2B)
-private val Hijau = Color(0xFF2E6B3F)
-private val Sage = Color(0xFFD5E4C8)
-private val SageMuda = Color(0xFFEDF3E6)
-private val Ink = Color(0xFF1B2A20)
-private val Abu = Color(0xFF66736A)
-private val Garis = Color(0xFFE2E8DC)
-private val Merah = Color(0xFFC62828)
+private val Teal = Color(0xFF0E7C86)
+private val TealGaris = Color(0xFF9CCBCD)
+private val Ink = Color(0xFF10201F)
+private val Abu = Color(0xFF56696A)
+private val Merah = Color(0xFFB3261E)
+
+private val TinggiBatang = 176.dp
 
 @Composable
 fun ProfilScreen(
@@ -83,169 +83,167 @@ fun ProfilScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .statusBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Profil", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-
         val user = state.user
+        if (user != null) {
+            KepalaProfil(user)
+        } else {
+            JudulLayar("Profil")
+        }
+
         if (state.isLoading) {
-            Box(modifier = Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = HijauTua)
-            }
-        } else if (user != null) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Brush.linearGradient(listOf(SageMuda, Sage)))
-                    .padding(20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(CircleShape)
-                        .background(HijauTua),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        user.nama.take(1).uppercase(),
-                        color = Color.White,
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                Spacer(Modifier.width(16.dp))
-                Column {
-                    Text(user.nama, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(user.email, color = Abu, fontSize = 13.sp)
-                }
-            }
+            Memuat()
         }
 
         val pesanError = state.errorMessage
         if (pesanError != null) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(pesanError, color = Merah, fontSize = 14.sp, textAlign = TextAlign.Center)
-                Button(
-                    onClick = { viewModel.muat() },
-                    colors = ButtonDefaults.buttonColors(containerColor = HijauTua),
-                    shape = CircleShape,
-                ) {
-                    Text("Coba lagi", color = Color.White)
-                }
-            }
+            PesanGagal(pesanError, onCobaLagi = { viewModel.muat() })
         }
 
         val statistik = state.statistik
-        if (statistik != null) {
-            KartuStatistik(statistik = statistik, onLihatGrafik = onLihatGrafik)
+        if (statistik != null && statistik.jumlahBelanja == 0) {
+            KartuPesan("Belum ada belanja", "Ringkasan muncul setelah belanja pertamamu selesai.")
+        } else if (statistik != null) {
+            KartuBelanja(statistik, state.belanjaTerakhir, onLihatGrafik)
         }
 
-        OutlinedButton(
-            onClick = {
+        KartuAkun(
+            namaDaerah = state.namaDaerah,
+            onKeluar = {
                 viewModel.keluar()
                 onKeluar()
             },
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = CircleShape,
-            border = BorderStroke(1.dp, Merah),
+        )
+    }
+}
+
+@Composable
+private fun KepalaProfil(user: UserDto) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.size(72.dp).background(Teal, CircleShape),
+            contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.AutoMirrored.Outlined.Logout, contentDescription = null, tint = Merah, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Keluar", color = Merah, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                user.nama.take(1).uppercase(),
+                color = Color.White,
+                fontSize = 30.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        Column(modifier = Modifier.padding(start = 16.dp)) {
+            Text(
+                user.nama,
+                color = Ink,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.5).sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(user.email, color = Abu, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
 @Composable
-private fun KartuStatistik(statistik: StatistikBelanja, onLihatGrafik: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Statistik Belanja", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            KotakStatistik(
-                ikon = Icons.Outlined.Receipt,
-                label = "Jumlah belanja",
-                nilai = "${statistik.jumlahBelanja} kali",
-                modifier = Modifier.weight(1f),
-            )
-            KotakStatistik(
-                ikon = Icons.Outlined.Payments,
-                label = "Total dibelanjakan",
-                nilai = formatRupiah(statistik.totalDibelanjakan),
-                modifier = Modifier.weight(1f),
-            )
+private fun KartuBelanja(
+    statistik: StatistikBelanja,
+    belanjaTerakhir: List<RiwayatRingkasanDto>,
+    onLihatGrafik: () -> Unit,
+) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp).kartu().padding(20.dp)) {
+        Text("Total ${statistik.jumlahBelanja} kali belanja", color = Abu, fontSize = 15.sp)
+        Text(
+            formatRupiah(statistik.totalDibelanjakan),
+            color = Ink,
+            fontSize = 40.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = (-1.5).sp,
+        )
+        Spacer(Modifier.height(16.dp))
+        BatangBelanja(belanjaTerakhir)
+        Spacer(Modifier.height(16.dp))
+        BarisNilai("Rata-rata per belanja", formatRupiah(statistik.rataRataBelanja))
+        BarisNilai("Lebih hemat dari estimasi", "${statistik.jumlahLebihHemat} dari ${statistik.jumlahBelanja}")
+        BarisNilai("Total selisih", teksSelisih(statistik.totalSelisih), warnaSelisih(statistik.totalSelisih))
+        Spacer(Modifier.height(14.dp))
+        TombolUtama("Lihat grafik belanja", onClick = onLihatGrafik, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+// Satu batang per belanja, yang terbaru di kanan.
+@Composable
+private fun BatangBelanja(daftar: List<RiwayatRingkasanDto>) {
+    val tertinggi = daftar.maxOfOrNull { it.totalSebenarnya }?.coerceAtLeast(1) ?: return
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        daftar.forEachIndexed { index, belanja ->
+            val terbaru = index == daftar.lastIndex
+            Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    formatRupiahSingkat(belanja.totalSebenarnya.toLong()).removePrefix("Rp "),
+                    color = if (terbaru) Ink else Abu,
+                    fontSize = 13.sp,
+                    fontWeight = if (terbaru) FontWeight.SemiBold else FontWeight.Normal,
+                    maxLines = 1,
+                )
+                Spacer(Modifier.height(4.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height((TinggiBatang * (belanja.totalSebenarnya.toFloat() / tertinggi)).coerceAtLeast(6.dp))
+                        .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp))
+                        .background(if (terbaru) Teal else TealGaris),
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    // "4 Des 2026, 22:30" -> "4 Des"
+                    formatTanggalWaktu(belanja.tanggalSelesai).substringBefore(",").substringBeforeLast(" "),
+                    color = if (terbaru) Ink else Abu,
+                    fontSize = 13.sp,
+                    fontWeight = if (terbaru) FontWeight.SemiBold else FontWeight.Normal,
+                    maxLines = 1,
+                )
+            }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            KotakStatistik(
-                ikon = Icons.Outlined.ShowChart,
-                label = "Rata-rata per belanja",
-                nilai = formatRupiah(statistik.rataRataBelanja),
-                modifier = Modifier.weight(1f),
-            )
-            KotakStatistik(
-                ikon = Icons.Outlined.Savings,
-                label = "Lebih hemat dari estimasi",
-                nilai = "${statistik.jumlahLebihHemat} kali",
-                modifier = Modifier.weight(1f),
-            )
+    }
+}
+
+@Composable
+private fun KartuAkun(namaDaerah: String?, onKeluar: () -> Unit) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp).kartu()) {
+        if (namaDaerah != null) {
+            Box(modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp)) {
+                BarisNilai("Daerah belanja", namaDaerah)
+            }
         }
-        val warnaSelisih = if (statistik.totalSelisih > 0) Merah else Hijau
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(warnaSelisih.copy(alpha = 0.1f))
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .clickable(onClick = onKeluar)
+                .padding(horizontal = 20.dp)
+                .height(56.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Total selisih", color = Ink, fontSize = 14.sp)
             Text(
-                teksSelisih(statistik.totalSelisih),
-                color = warnaSelisih,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
+                "Keluar",
+                color = Merah,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
             )
+            Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = Merah)
         }
-        Button(
-            onClick = onLihatGrafik,
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = HijauTua),
-            shape = CircleShape,
-        ) {
-            Text("Lihat grafik belanja", color = Color.White, fontSize = 14.sp)
-        }
-    }
-}
-
-@Composable
-private fun KotakStatistik(ikon: ImageVector, label: String, nilai: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(Color.White)
-            .border(1.dp, Garis, RoundedCornerShape(20.dp))
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(SageMuda),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(ikon, contentDescription = null, tint = HijauTua, modifier = Modifier.size(18.dp))
-        }
-        Text(label, color = Abu, fontSize = 12.sp, minLines = 2, lineHeight = 15.sp)
-        Text(nilai, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
 }

@@ -3,6 +3,7 @@ package com.davenieljessondjiwandana.vp_alp_android.repository
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.EstimasiAktualDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.KontribusiBahanDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.PrediksiDto
+import com.davenieljessondjiwandana.vp_alp_android.data.dto.SorotanHarianDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.SorotanResponseDto
 import com.davenieljessondjiwandana.vp_alp_android.data.remote.ApiClient
 import com.davenieljessondjiwandana.vp_alp_android.data.remote.ApiService
@@ -15,6 +16,10 @@ class AnalisisRepository(
 
     suspend fun getSorotan(kabkota: String): ApiResult<SorotanResponseDto> {
         return safeCall { api.getSorotan(kabkota) }
+    }
+
+    suspend fun getSorotanHarian(kabkota: String): ApiResult<SorotanHarianDto> {
+        return safeCall { api.getSorotanHarian(kabkota) }
     }
 
     suspend fun getPrediksi(kabkota: String, bahanId: String): ApiResult<PrediksiDto> {

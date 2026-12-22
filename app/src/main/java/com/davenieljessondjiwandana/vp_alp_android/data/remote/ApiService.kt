@@ -13,6 +13,7 @@ import com.davenieljessondjiwandana.vp_alp_android.data.dto.RegisterRequest
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.RiwayatDetailDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.RiwayatRingkasanDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.SelesaiRequest
+import com.davenieljessondjiwandana.vp_alp_android.data.dto.SorotanHarianDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.SorotanResponseDto
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.TambahItemRequest
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.UbahJumlahRequest
@@ -47,6 +48,11 @@ interface ApiService {
     suspend fun getSorotan(
         @Query("kabkota") kabkota: String,
     ): SorotanResponseDto
+
+    @GET("api/sorotan/harian")
+    suspend fun getSorotanHarian(
+        @Query("kabkota") kabkota: String,
+    ): SorotanHarianDto
 
     @GET("api/prediksi")
     suspend fun getPrediksi(

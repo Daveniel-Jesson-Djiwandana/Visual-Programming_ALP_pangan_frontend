@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -19,7 +20,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
@@ -29,10 +29,11 @@ import com.davenieljessondjiwandana.vp_alp_android.util.formatRupiah
 import com.davenieljessondjiwandana.vp_alp_android.util.formatRupiahSingkat
 import com.davenieljessondjiwandana.vp_alp_android.util.formatTanggalWaktu
 
-private val WarnaEstimasi = Color(0xFFE09F3E)
-private val WarnaSebenarnya = Color(0xFF1E3A2B)
-private val Abu = Color(0xFF66736A)
-private val Garis = Color(0xFFE3E7E1)
+
+private val WarnaEstimasi = Color(0xFF9CCBCD)
+private val WarnaSebenarnya = Color(0xFF0E7C86)
+private val Abu = Color(0xFF56696A)
+private val Garis = Color(0xFFDCE6E5)
 
 private val TinggiGrafik = 220.dp
 
@@ -43,13 +44,15 @@ fun GrafikEstimasiAktual(data: List<EstimasiAktualDto>, modifier: Modifier = Mod
         return
     }
     val pengukur = rememberTextMeasurer(cacheSize = 64)
-    val gaya = TextStyle(color = Abu, fontSize = 10.sp)
+    val gaya = LocalTextStyle.current.copy(color = Abu, fontSize = 12.sp)
     fun ukur(teks: String): TextLayoutResult = pengukur.measure(teks, gaya, maxLines = 1)
+    // Tanpa "Rp" supaya label muat di atas batang
+    fun ukurHarga(nilai: Int): TextLayoutResult = ukur(formatRupiahSingkat(nilai.toLong()).removePrefix("Rp "))
 
     val tertinggi = data.maxOf { maxOf(it.totalEstimasi, it.totalSebenarnya) }.coerceAtLeast(1)
-    val labelSumbu = listOf(tertinggi, tertinggi / 2, 0).map { ukur(formatRupiahSingkat(it.toLong())) }
-    val labelEstimasi = data.map { ukur(formatRupiahSingkat(it.totalEstimasi.toLong())) }
-    val labelSebenarnya = data.map { ukur(formatRupiahSingkat(it.totalSebenarnya.toLong())) }
+    val labelSumbu = listOf(tertinggi, tertinggi / 2, 0).map { ukurHarga(it) }
+    val labelEstimasi = data.map { ukurHarga(it.totalEstimasi) }
+    val labelSebenarnya = data.map { ukurHarga(it.totalSebenarnya) }
     // "4 Des 2026, 22:30" -> "4 Des"
     val labelTanggal = data.map {
         ukur(formatTanggalWaktu(it.tanggalSelesai).substringBefore(",").substringBeforeLast(" "))
@@ -69,7 +72,7 @@ fun GrafikEstimasiAktual(data: List<EstimasiAktualDto>, modifier: Modifier = Mod
         "sebenarnya ${formatRupiah(terbaru.totalSebenarnya)}."
 
     Column(modifier = modifier.semantics { contentDescription = ringkasan }) {
-        LegendaGrafik(listOf("Estimasi" to WarnaEstimasi, "Sebenarnya" to WarnaSebenarnya))
+        LegendaGrafik(listOf("Estimasi" to WarnaEstimasi, "Dibayar" to WarnaSebenarnya))
 
         Row(modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) {
             // Sumbu Y tidak ikut bergeser

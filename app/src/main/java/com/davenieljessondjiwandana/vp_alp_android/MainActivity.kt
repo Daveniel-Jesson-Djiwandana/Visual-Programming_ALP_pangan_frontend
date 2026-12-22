@@ -1,7 +1,9 @@
 package com.davenieljessondjiwandana.vp_alp_android
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.davenieljessondjiwandana.vp_alp_android.data.local.AppDatabase
@@ -15,9 +17,11 @@ class MainActivity : ComponentActivity() {
         // Harus sebelum request pertama, karena interceptor di ApiClient membaca token dari sini.
         TokenStore.init(applicationContext)
         AppDatabase.init(applicationContext)
-        enableEdgeToEdge()
+        // Aplikasi selalu terang, jadi ikon status bar selalu gelap.
+        val terang = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = terang, navigationBarStyle = terang)
         setContent {
-            VP_ALP_AndroidTheme() {
+            VP_ALP_AndroidTheme {
                 AppNavHost()
             }
         }

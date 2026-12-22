@@ -27,10 +27,10 @@ import androidx.compose.ui.unit.sp
 import com.davenieljessondjiwandana.vp_alp_android.data.dto.HargaItemDto
 import com.davenieljessondjiwandana.vp_alp_android.util.formatRupiah
 
-private val Hijau = Color(0xFF1E3A2B)
-private val Ink = Color(0xFF1B2A20)
-private val Abu = Color(0xFF66736A)
-private val Merah = Color(0xFFC62828)
+private val Teal = Color(0xFF0E7C86)
+private val Ink = Color(0xFF10201F)
+private val Abu = Color(0xFF56696A)
+private val Merah = Color(0xFFB3261E)
 
 // Dialog untuk memilih jumlah sebelum bahan dimasukkan ke keranjang.
 @Composable
@@ -48,20 +48,20 @@ fun TambahKeranjangDialog(
     AlertDialog(
         onDismissRequest = onBatal,
         containerColor = Color.White,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(26.dp),
         title = {
-            Text("Tambah ke keranjang", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("Tambah ke keranjang", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(item.nama, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(item.nama, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 val harga = item.harga
                 val keteranganHarga = if (harga == null) {
                     "Harga belum tersedia di $namaDaerah"
                 } else {
                     "Estimasi ${formatRupiah(harga)} / ${item.satuan} di $namaDaerah"
                 }
-                Text(keteranganHarga, color = Abu, fontSize = 13.sp)
+                Text(keteranganHarga, color = Abu, fontSize = 15.sp)
                 OutlinedTextField(
                     value = teksJumlah,
                     onValueChange = { input ->
@@ -72,15 +72,15 @@ fun TambahKeranjangDialog(
                     isError = !valid,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Hijau,
-                        focusedLabelColor = Hijau,
-                        cursorColor = Hijau,
+                        focusedBorderColor = Teal,
+                        focusedLabelColor = Teal,
+                        cursorColor = Teal,
                     ),
                 )
                 if (!valid) {
-                    Text("Jumlah harus lebih dari 0", color = Merah, fontSize = 12.sp)
+                    Text("Jumlah harus lebih dari 0", color = Merah, fontSize = 14.sp)
                 }
             }
         },
@@ -92,7 +92,7 @@ fun TambahKeranjangDialog(
                     }
                 },
                 enabled = valid,
-                colors = ButtonDefaults.buttonColors(containerColor = Hijau),
+                colors = ButtonDefaults.buttonColors(containerColor = Teal),
                 shape = CircleShape,
             ) {
                 Text("Tambah", color = Color.White)
