@@ -46,7 +46,7 @@ fun LoginScreen(
     }
 
     LayarMasuk(
-        judul = "Pangan Jatim",
+        judul = "Dapurchase",
         subjudul = "Harga bahan pokok Jawa Timur, setiap hari",
         diDaftar = false,
         onPindah = onKeRegister,

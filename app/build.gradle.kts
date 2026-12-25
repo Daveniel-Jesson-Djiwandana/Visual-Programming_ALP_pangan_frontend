@@ -20,9 +20,9 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Android 17 memblokir alamat LAN (10.0.2.2, 192.168.x.x) tanpa izin khusus.
-        // Pakai localhost + "adb reverse tcp:3000 tcp:3000" (emulator atau HP lewat USB).
-        buildConfigField("String", "API_BASE_URL", "\"http://localhost:3000/\"")
+        // Untuk backend lokal, ganti ke http://localhost:3000/ lalu "adb reverse tcp:3000 tcp:3000".
+        // Alamat LAN (10.0.2.2, 192.168.x.x) diblokir Android 17 tanpa izin khusus.
+        buildConfigField("String", "API_BASE_URL", "\"https://pangan-api.duckdns.org/\"")
     }
 
     buildTypes {
